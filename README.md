@@ -1,41 +1,56 @@
-# Causal inference for time-to-event outcomes: reproducible code
+# Code for *Causal inference for time-to-event outcomes*
 
-Companion code for the tutorial manuscript (`migariane/TutorialSurvivalCausalInference`),
-"Causal inference for time-to-event outcomes: a tutorial."
+Four scripts reproduce every number, table and figure in the article.
+Run them in this order, from this directory.
 
-## Files
+| Script | Boxes | Produces |
+|---|---|---|
+| `causal_survival_tutorial.R` | 1–16, 12b, 13 (causal CIF), 19a | Outputs 1–16, Table 4, a bootstrap 95% CI for the RMST difference (about 40 minutes, almost all of it the bootstrap) |
+| `replicate_simulation.R` | 17 | Table 5 and `sim_results.rds` (about 26 minutes on four cores) |
+| `figures.R` | 18 | `figures/fig1_dag.png` and `figures/fig2_estimates.png` |
+| `causal_survival_tutorial.py` | 19–25 | Outputs 19–25 (about 10 seconds) |
 
-- `causal_survival_tutorial.R` — Boxes 1-16 (and 12b), run top to bottom in one R
-  session. Reproduces every R output box and Table 4.
-- `replicate_simulation.R` — Box 17, the 200-cohort replication study behind
-  Table 5. Writes `sim_results.rds` (not committed; ~25-35 min on 7-8 cores).
-- `figures.R` — Box 18, draws Figures 1 and 2 from `sim_results.rds`. Writes to
-  `figures/` (not committed).
-- `causal_survival_tutorial.py` — Boxes 19-25, the Python appendix (TMLE for the
-  RMST from first principles, with logistic and cross-fitted gradient-boosting
-  nuisance models).
+The code in each box of the article appears, line for line, in these files.
 
-## Requirements
+**New to causal inference, TMLE, or this kind of R/Python code?** Both R
+scripts and the Python script carry extended comments explaining not just
+*what* each line does but *why* — what each estimator is doing conceptually,
+what package functions like `survtmle()`, `basehaz()`, or
+`predict_survival_function()` actually return, and where the manuscript's
+"RMST discretization" correction (the `rmst_trap()` function) comes from.
+Read the comments in the order the boxes run; each estimator is explained
+once, the first time it appears, and later boxes refer back to it rather
+than repeating the explanation.
 
-R: `survival`, `survtmle` (from its development repository, no longer on CRAN),
-`SuperLearner`, `grf`, `ggplot2`, `gridExtra`.
+## The scenario
 
-Python: `numpy`, `pandas`, `scipy`, `statsmodels`, `scikit-learn`, `lifelines`.
+A simulated population-based registry of 2,000 patients diagnosed with
+colorectal cancer, with socioeconomic inequalities in access to treatment.
+Seven covariates are recorded at diagnosis — age, sex, area-level deprivation
+quintile, stage, Charlson comorbidity, emergency presentation and screen
+detection. The treatment `A` is receipt of guideline-concordant treatment
+(resection plus adjuvant chemotherapy) and the outcome is death from any cause
+within five years. The data-generating process is known, so the population
+difference in restricted mean survival time, 0.664 years, is exact.
 
-## Running order
+Treatment depends on age through a curve and on an age-by-comorbidity
+interaction, so the main-terms models an analyst would fit are close to, but
+not equal to, the truth. That is what the Super Learner ensemble inside
+`survtmle` is there for.
 
-```bash
-Rscript causal_survival_tutorial.R      # Boxes 1-16, Table 4
-Rscript replicate_simulation.R          # Box 17, Table 5 (slow)
-Rscript figures.R                       # Box 18, Figures 1-2
-python3 causal_survival_tutorial.py     # Boxes 19-25
+## R requirements
+
+```r
+install.packages(c("survival", "SuperLearner", "earth", "glmnet", "grf",
+                   "ggplot2", "gridExtra"))
+remotes::install_github("benkeser/survtmle")   # no longer on CRAN
 ```
 
-## Note on RMST estimation
+`replicate_simulation.R` uses `parallel::mclapply`, which forks, so it runs in
+parallel on Linux and macOS and falls back to a single core on Windows.
 
-The discrete-time g-formula and both TMLE fits (`survtmle`, `survtmle` + Super
-Learner) report survival on a coarse `K = 10` grid approximating continuous
-decline. A left-Riemann sum over that grid overstates the area under the
-curve it approximates, so these three estimators use the trapezoid rule
-(`rmst_trap()` in R, `rmst_trap()` in Python) instead of the left-Riemann
-`rmst()` used for the true step functions (Kaplan-Meier, IPTW, Cox g-formula).
+## Python requirements
+
+```
+pip install numpy pandas scipy statsmodels scikit-learn lifelines
+```
