@@ -332,7 +332,7 @@ long <- do.call(rbind, lapply(seq_len(K), function(m) {
 }))
 c(rows = nrow(long), events = sum(long$y_event), censorings = sum(long$y_cens),
   empty_intervals = sum(tapply(long$y_event, long$m, sum) == 0))
-# minimum events and censorings in any one interval, cited in §6.5 of the
+# minimum events and censorings in any one interval, cited in Section 6.5 of the
 # manuscript -- a sanity check that no interval is so sparse that its
 # hazard estimate is unstable.
 c(min_events = min(tapply(long$y_event, long$m, sum)),
@@ -641,7 +641,7 @@ cif_causal <- t(sapply(0:1, function(a) {
 dimnames(cif_causal) <- list(c("A = 0", "A = 1"), states)
 round(cif_causal, 3)
 
-## ------------------------------- Box 19a --------------------------------
+## ------------------------------- Box 19 --------------------------------
 ## BOOTSTRAP CONFIDENCE INTERVAL for the RMST difference. survtmle gives a
 ## standard error for the survival probability at one fixed time point
 ## (Box 10's SE_diff), but not for the RMST contrast directly, and deriving

@@ -1,7 +1,15 @@
 *.rds
 figures/
+qmd/figures/
+qmd/.quarto/
+qmd/manuscript.pdf
+qmd/manuscript.tex
+qmd/manuscript.html
+qmd/*_files/
 __pycache__/
 *.pyc
+.Rhistory
+.vscode/
 .DS_Store
 Rplots.pdf
 *.log

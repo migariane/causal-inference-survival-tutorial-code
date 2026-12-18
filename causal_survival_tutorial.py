@@ -1,6 +1,6 @@
 """
 =============================================================================
- Causal inference for time-to-event outcomes -- Python appendix (Boxes 19-25)
+ Causal inference for time-to-event outcomes -- Python appendix (Boxes B1-B7)
  Miguel Angel Luque-Fernandez, University of Granada
 
  Run this file from top to bottom in one Python session.  It mirrors the R
@@ -15,14 +15,14 @@
  TMLE (targeted maximum likelihood estimation) and the "clever covariate"
  machinery used to make an estimator doubly robust. See
  causal_survival_tutorial.R for the equivalent R code and for extended
- comments on the data-generating process (Box 19 here mirrors Box 1 there).
+ comments on the data-generating process (Box B1 here mirrors Box 1 there).
 
  The style is deliberately plain: short functions, one idea per block, and a
  comment on anything that is not self-evident.
 =============================================================================
 """
 
-# ---- Box 19: simulate the registry cohort ----
+# ---- Box B1: simulate the registry cohort ----
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
@@ -72,8 +72,8 @@ def sim_data(n=2000, seed=2026):
     # --- Treatment: older, sicker, more deprived patients are treated less -
     # Age enters as a curve and interacts with comorbidity, so the main-terms
     # logistic model an analyst would fit is close to, but not equal to, the
-    # truth -- this is the functional-form gap that Box 24's cross-fitted
-    # gradient boosting is designed to recover, where Box 23's main-terms
+    # truth -- this is the functional-form gap that Box B6's cross-fitted
+    # gradient boosting is designed to recover, where Box B5's main-terms
     # logistic model cannot.
     lpA = (1.10 - 0.60 * agec - 0.35 * agec ** 2 - 0.45 * comorb
            - 0.25 * depc - 0.85 * emerg + 0.40 * screen
@@ -124,13 +124,13 @@ print(pd.crosstab(pd.Series(d["A"].values, name="treated"),
                   pd.Series(outcome, name="outcome")))
 
 
-# ---- Box 20: Kaplan-Meier helpers and the naive comparison ----
+# ---- Box B2: Kaplan-Meier helpers and the naive comparison ----
 def km(time, event):
     """Kaplan-Meier curve computed by hand, returned as a dict of arrays.
 
     lifelines has its own KaplanMeierFitter, but writing the product-limit
     formula out explicitly here makes the later weighted version
-    (weighted_km, Box 21) a transparent, one-line modification of this one,
+    (weighted_km, Box B3) a transparent, one-line modification of this one,
     rather than a jump to a different library's API.
     """
     event_times = np.unique(time[event == 1])
@@ -209,7 +209,7 @@ show({"S0_3": s_at(naive0, 3), "S1_3": s_at(naive1, 3),
       "dRMST": rmst(naive1) - rmst(naive0)})
 
 
-# ---- Box 21: IPTW for confounding and IPCW for censoring ----
+# ---- Box B3: IPTW for confounding and IPCW for censoring ----
 # INVERSE PROBABILITY OF TREATMENT WEIGHTING (IPTW): instead of adjusting
 # for confounders inside the outcome model, re-weight the sample so that
 # treated and untreated patients look alike on the confounders -- as if
@@ -250,7 +250,7 @@ def weighted_km(a):
 
     lifelines cannot take a different weight at every time point, so the
     IPTW+IPCW product-limit estimator is written out explicitly here --
-    this is Box 20's km() function, with the treatment and censoring
+    this is Box B2's km() function, with the treatment and censoring
     weights (w_a, cens_surv) folded into the product-limit update, instead
     of a plain unweighted death count.
     """
@@ -279,7 +279,7 @@ show({"S0_3": s_at(iptw0, 3), "S1_3": s_at(iptw1, 3),
       "dRMST": rmst(iptw1) - rmst(iptw0)})
 
 
-# ---- Box 22: discrete-time g-formula on person-interval data ----
+# ---- Box B4: discrete-time g-formula on person-interval data ----
 # THE G-FORMULA (discrete time): a completely different strategy from
 # weighting. Instead of re-weighting the observed sample, model the OUTCOME
 # directly -- here, a pooled logistic regression of the per-interval event
@@ -365,7 +365,7 @@ show({"S0_3": s_at(gf0, 3), "S1_3": s_at(gf1, 3),
                                                  # trapezoid rule, not rmst()
 
 
-# ---- Box 23: TMLE for the RMST, from first principles ----
+# ---- Box B5: TMLE for the RMST, from first principles ----
 # TARGETED MAXIMUM LIKELIHOOD ESTIMATION (TMLE). TMLE is "doubly robust": it
 # combines an outcome model (like the g-formula above) WITH treatment and
 # censoring models (like IPTW), and gets the right answer if EITHER is
@@ -377,7 +377,7 @@ show({"S0_3": s_at(gf0, 3), "S1_3": s_at(gf1, 3),
 # the final estimate doubly robust and also yields a valid standard error
 # "for free" via its associated EFFICIENT INFLUENCE FUNCTION (the `infl`
 # below) -- something the g-formula and IPTW estimators above do not
-# provide without extra work (e.g. the bootstrap, Box 19a in the R code).
+# provide without extra work (e.g. the bootstrap, Box 19 in the R code).
 #
 # The three nuisance models are the event hazard, the censoring hazard and the
 # propensity score.  They are returned as plain arrays so that the targeting
@@ -542,7 +542,7 @@ print("95%% CI = (%.3f, %.3f)" % (tmle_glm["lo"], tmle_glm["hi"]))
 print("mean influence curve = %.2e" % tmle_glm["ic_mean"])
 
 
-# ---- Box 24: the same TMLE with cross-fitted gradient boosting ----
+# ---- Box B6: the same TMLE with cross-fitted gradient boosting ----
 def new_booster():
     """A small gradient boosting classifier, the same settings everywhere."""
     return HistGradientBoostingClassifier(
@@ -603,7 +603,7 @@ def nuisances_boosting(data, long_df, grid_df, n_folds=5):
     return out
 
 
-# Compare this to Box 23's result: a more flexible (gradient boosting)
+# Compare this to Box B5's result: a more flexible (gradient boosting)
 # nuisance fit typically trades a smaller bias for a larger standard error
 # (the cross-fitted ensemble is "adaptive enough" that its influence curve
 # has more sampling variability), which is the central practical tradeoff
@@ -613,7 +613,7 @@ show({"dRMST": tmle_ml["dRMST"], "SE": tmle_ml["se"]})
 print("95%% CI = (%.3f, %.3f)" % (tmle_ml["lo"], tmle_ml["hi"]))
 
 
-# ---- Box 25: the truth in closed form and a summary of every method ----
+# ---- Box B7: the truth in closed form and a summary of every method ----
 # The data-generating process is known, so the truth needs no estimation.
 # S_a(t) = E[exp(-lambda_a t^shape)] and the restricted mean has a closed form
 # in terms of the regularised lower incomplete gamma function.

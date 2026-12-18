@@ -5,12 +5,17 @@ Run them in this order, from this directory.
 
 | Script | Boxes | Produces |
 |---|---|---|
-| `causal_survival_tutorial.R` | 1–16, 12b, 13 (causal CIF), 19a | Outputs 1–16, Table 4, a bootstrap 95% CI for the RMST difference (about 40 minutes, almost all of it the bootstrap) |
+| `causal_survival_tutorial.R` | 1–16, plus the oracle companion 12b and the bootstrap Box 19 | Outputs 1–16, Table 4, and a bootstrap 95% CI for the RMST difference (about 40 minutes, almost all of it the bootstrap) |
 | `replicate_simulation.R` | 17 | Table 5 and `sim_results.rds` (about 26 minutes on four cores) |
 | `figures.R` | 18 | `figures/fig1_dag.png` and `figures/fig2_estimates.png` |
-| `causal_survival_tutorial.py` | 19–25 | Outputs 19–25 (about 10 seconds) |
+| `causal_survival_tutorial.py` | B1–B7 | The Python appendix, numbered independently (about 10 seconds) |
 
 The code in each box of the article appears, line for line, in these files.
+Box 12b is the oracle companion to the Super Learner TMLE of Box 12, and the
+Python appendix carries its own B1–B7 numbering so that nothing collides with
+the R boxes. A Quarto rendering of the whole manuscript (code and prose
+together) is in [`qmd/`](qmd/): `manuscript.qmd` is generated from the
+article source by `qmd/build_qmd.py`.
 
 **New to causal inference, TMLE, or this kind of R/Python code?** Both R
 scripts and the Python script carry extended comments explaining not just
