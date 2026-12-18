@@ -360,7 +360,7 @@ Box 5 models censoring with a Cox model and returns the probability of remaining
 # Surv(time, 1 - event) instead, because censoring is observed only when it occurs.
 # Note: include treatment A in the censoring model even if marginally not associated,
 # because censoring can differ by treatment arm in real observational studies.
-cens <- coxph(reformulate(c("A", W), response = "Surv(cens_time, cens_event)"), data = d)
+cens <- coxph(reformulate(W, response = "Surv(cens_time, cens_event)"), data = d)
 bh   <- basehaz(cens, centered = FALSE)         # baseline cumulative hazard
 lp_c <- predict(cens, type = "lp", reference = "zero")   # one value per patient
 G <- function(t)                                # P(C > t | A, L): a vector of length n
@@ -1280,13 +1280,13 @@ w_a = np.minimum(w_a, np.quantile(w_a, 0.99))               # truncate at p99
 # real data fit the Cox model to (time, 1 - event) instead, because censoring
 # is only observed when it actually happens. Include treatment A even if
 # marginally unassociated with censoring, because censoring may differ by arm.
-cens_fit = CoxPHFitter().fit(d[["A"] + W + ["cens_time", "cens_event"]],
+cens_fit = CoxPHFitter().fit(d[W + ["cens_time", "cens_event"]],
                              duration_col="cens_time", event_col="cens_event")
 
 def cens_surv(times):
     """G(t | A, L) = P(C > t | A, L): one row per requested time, one column per
     patient."""
-    return cens_fit.predict_survival_function(d[["A"] + W], times=times).values
+    return cens_fit.predict_survival_function(d[W], times=times).values
 
 def weighted_km(a):
     """Product-limit curve in arm a, with weights that change over time.
