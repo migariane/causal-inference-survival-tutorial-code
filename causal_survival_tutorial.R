@@ -362,10 +362,9 @@ gform_dt <- function(a) {                       # chain the hazards, then averag
   list(time = c(0, edges[-1]), surv = c(1, out))
 }
 dt1 <- gform_dt(1); dt0 <- gform_dt(0)
-round(c(S0_3 = S_at(dt0, 3), S1_3 = S_at(dt1, 3),
-        dRMST = rmst_trap(dt1) - rmst_trap(dt0)), 3)   # rmst_trap(): this curve lives
-                                                 # on the coarse K = 10 grid, so use the
-                                                 # trapezoid rule, not rmst()
+# rmst_trap() (not rmst()): this curve lives on the coarse K = 10 grid, so use
+# the trapezoid rule.
+round(c(S0_3 = S_at(dt0, 3), S1_3 = S_at(dt1, 3), dRMST = rmst_trap(dt1) - rmst_trap(dt0)), 3)
 
 ## ------------------------------- Box 10 -------------------------------
 ## TARGETED MAXIMUM LIKELIHOOD ESTIMATION (TMLE), step 1: a single time
@@ -381,7 +380,7 @@ round(c(S0_3 = S_at(dt0, 3), S1_3 = S_at(dt1, 3),
 ##
 ## k_obs discretizes each patient's observed time into the interval index
 ## (1..K) survtmle expects, instead of the continuous follow-up time.
-d$k_obs <- pmin(pmax(1L, findInterval(d$time, edges, rightmost.closed = TRUE)), K)
+d$k_obs <- pmin(pmax(1L, findInterval(d$time, edges, left.open = TRUE)), K)
 fW  <- paste(W, collapse = " + ")               # "age + sex + ... + screen", built once
                                                  # and reused in every glm.* formula below
 fit_glm <- suppressWarnings(survtmle(
@@ -674,12 +673,9 @@ boot_rmst <- function(b) {
 RNGkind("L'Ecuyer-CMRG"); set.seed(1234)        # reproducible across mclapply forks
 B <- 200
 ncores <- max(1L, parallel::detectCores() - 1L) # leave one core free for the OS/other work
-t_start <- Sys.time()
 dRMST_boot <- unlist(parallel::mclapply(seq_len(B), boot_rmst, mc.cores = ncores,
                                          mc.set.seed = TRUE))
 n_failed <- sum(is.na(dRMST_boot)); dRMST_boot <- dRMST_boot[!is.na(dRMST_boot)]
-message("Bootstrap elapsed: ", round(difftime(Sys.time(), t_start, units = "mins"), 1),
-        " minutes on ", ncores, " cores; ", n_failed, " of ", B, " replicates failed")
 c(lo = round(quantile(dRMST_boot, 0.025), 3),   # the 2.5th and 97.5th percentiles of the
   hi = round(quantile(dRMST_boot, 0.975), 3),   # bootstrap distribution form the
   diff = round(quantile(dRMST_boot, 0.5), 3))   # "percentile bootstrap" 95% CI; the

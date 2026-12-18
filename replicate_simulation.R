@@ -145,7 +145,7 @@ analyse_cohort <- function(seed) {
   gdt <- list(gform_dt(0), gform_dt(1))
 
   ## (5) and (6) TMLE with survtmle: parametric, then Super Learner, as in Boxes 10-12
-  d$k_obs <- pmin(pmax(1L, findInterval(d$time, edges, rightmost.closed = TRUE)), K)
+  d$k_obs <- pmin(pmax(1L, findInterval(d$time, edges, left.open = TRUE)), K)
   tmle_curve <- function(fit, sl) {
     nuis <- if (sl) list(SL.trt = fit$trtMod, SL.ftime = fit$ftimeMod,
                          SL.ctime = fit$ctimeMod)
