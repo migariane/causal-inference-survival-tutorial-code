@@ -5,14 +5,14 @@ Run them in this order, from this directory.
 
 | Script | Boxes | Produces |
 |---|---|---|
-| `causal_survival_tutorial.R` | 1–16, plus the oracle companion 12b and the bootstrap Box 19 | Outputs 1–16, Table 4, and a bootstrap 95% CI for the RMST difference (about 40 minutes, almost all of it the bootstrap) |
-| `replicate_simulation.R` | 17 | Table 5 and `sim_results.rds` (about 26 minutes on four cores) |
-| `figures.R` | 18 | `figures/fig1_dag.png` and `figures/fig2_estimates.png` |
-| `causal_survival_tutorial.py` | B1–B7 | The Python appendix, numbered independently (about 10 seconds) |
+| `causal_survival_tutorial.R` | 1–17 and 20 | Outputs 1–16, Table 4 (Box 17), and a bootstrap 95% CI for the RMST difference (Box 20) (about 40 minutes, almost all of it the bootstrap) |
+| `replicate_simulation.R` | 18 | Table 5 and `sim_results.rds` (about 26 minutes on four cores) |
+| `figures.R` | 19 | `figures/fig1_dag.png` and `figures/fig2_estimates.png` |
+| `causal_survival_tutorial.py` | B.1–B.7 | The Python appendix, numbered independently (about 10 seconds) |
 
 The code in each box of the article appears, line for line, in these files.
-Box 12b is the oracle companion to the Super Learner TMLE of Box 12, and the
-Python appendix carries its own B1–B7 numbering so that nothing collides with
+Box 16 is the oracle companion to the Super Learner TMLE of Box 12, and the
+Python appendix carries its own B.1–B.7 numbering so that nothing collides with
 the R boxes.
 
 **New to causal inference, TMLE, or this kind of R/Python code?** Both R
