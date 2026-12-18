@@ -468,8 +468,8 @@ round(c(S0_3 = S_at(tmle_sl0, 3), S1_3 = S_at(tmle_sl1, 3),
 ## time t, properly accounting for the other outcome being possible too --
 ## which is the quantity you usually want for patient-facing absolute risk,
 ## as opposed to a cause-specific hazard, which answers a different
-## (etiological) question. See Box 13 continued (below Box 12b) for the
-## causal (confounding-adjusted) version of this cumulative incidence.
+## (etiological) question. This box shows the CRUDE cumulative incidence
+## first, then its confounding-adjusted (causal) counterpart.
 set.seed(13)
 d_cr <- d
 other <- rexp(n, rate = 0.04 * exp(0.55 * ((d$age - 68) / 10) + 0.35 * d$comorb))
@@ -477,15 +477,37 @@ d_cr$status  <- with(d_cr, ifelse(other < time & other < tau, 2L, event))
 d_cr$time_cr <- pmin(d_cr$time, other)
 d_cr$status  <- factor(d_cr$status, 0:2,
                        c("censored", "cancer death", "other death"))
-fit_aj <- survfit(Surv(time_cr, status) ~ A, data = d_cr)   # survival::survfit() detects
-                                                 # the multi-state structure from the
-                                                 # factor status column automatically
-cif <- summary(fit_aj, times = 3)$pstate        # pstate = probability of being in each
-                                                 # state (alive, cancer death, other
-                                                 # death) at the requested time
-dimnames(cif) <- list(c("A = 0", "A = 1"),
-                      c("alive", "cancer death", "other death"))
-round(cif, 3)                                   # state probabilities at 3 years
+# Crude Aalen-Johansen (no adjustment): just as confounded as the naive
+# Kaplan-Meier of Box 2, because it compares observed treatment groups.
+fit_aj <- survfit(Surv(time_cr, status) ~ A, data = d_cr)   # survfit() detects the
+                                                 # multi-state structure from the factor
+cif_crude <- summary(fit_aj, times = 3)$pstate  # pstate = probability of being in each
+                                                 # state (alive / cancer death / other) at t
+dimnames(cif_crude) <- list(c("A = 0", "A = 1"),
+                            c("alive", "cancer death", "other death"))
+cat("Crude Aalen-Johansen at 3 years:\n")
+round(cif_crude, 3)
+
+# Causal (weighted) cumulative incidence at t* = 3: the SAME two weights
+# built earlier (IPTW from Box 3, IPCW from Box 5, here evaluated at the
+# single fixed horizon t* rather than varying over time), applied by Hajek
+# standardization -- ask what state each patient is in at t* and take a
+# weighted average of that one snapshot. Only patients whose state at t* is
+# known (event, or still followed at/after t*) contribute; those censored
+# before t* get weight 0, since their state at t* is unobserved.
+t_star <- 3
+known  <- d_cr$time_cr >= t_star | d_cr$status != "censored"
+state  <- ifelse(d_cr$time_cr >= t_star, "alive", as.character(d_cr$status))
+w_c    <- ifelse(known, 1 / pmax(G(pmin(d_cr$time_cr, t_star)), 0.05), 0)
+w      <- d_cr$w_a * w_c                        # treatment weight x horizon-IPCW weight
+states <- c("alive", "cancer death", "other death")
+cif_causal <- t(sapply(0:1, function(a) {
+  i <- d_cr$A == a
+  sapply(states, function(s) sum(w[i] * (state[i] == s)) / sum(w[i]))
+}))
+dimnames(cif_causal) <- list(c("A = 0", "A = 1"), states)
+cat("\nCausal (weighted) cumulative incidence at 3 years, horizon IPCW:\n")
+round(cif_causal, 3)
 
 ## ------------------------------- Box 14 -------------------------------
 ## EFFECT HETEROGENEITY: a causal survival forest estimates each patient's
@@ -525,6 +547,43 @@ evalue  <- function(rr) rr + sqrt(rr * (rr - 1))   # the E-value formula; applie
 round(c(rr_surv = rr_surv, e_surv = evalue(rr_surv),
         rr_rmst = rr_rmst, e_rmst = evalue(rr_rmst)), 3)
 
+## ------------------------------- Box 12b -------------------------------
+## THE ORACLE MODEL. Boxes 9-12 all use "main terms" models (age, sex, ...
+## entered linearly), but Box 1 built in a quadratic age term and an
+## age-by-comorbidity interaction that a main-terms model cannot capture.
+## This box asks: if we GIVE the model those exact extra terms (quadratic
+## age, age:comorbidity, and a stage:treatment interaction, matching how
+## treatment's benefit was generated to shrink with stage), how much of the
+## bias seen in Box 9-11 goes away? This is an "oracle" in the sense that a
+## real analyst wouldn't know the true functional form in advance -- it is
+## an upper bound on what a correctly specified PARAMETRIC model can
+## achieve, for comparison with the data-ADAPTIVE Super Learner of Box 12.
+## If Box 12 (Super Learner) and this oracle land close together, that is
+## direct evidence the Super Learner successfully discovered the right
+## functional form on its own. Its row is added to Table 4 in Box 16 below.
+d_oracle <- d
+d_oracle$agec       <- (d_oracle$age - 68) / 10
+d_oracle$age2       <- d_oracle$agec^2                    # the quadratic term Box 1 used
+d_oracle$age_comorb <- d_oracle$agec * d_oracle$comorb    # the interaction Box 1 used
+W_oracle  <- c(W, "age2", "age_comorb")
+fW_oracle <- paste(W_oracle, collapse = " + ")
+fit_oracle <- suppressWarnings(survtmle(
+  ftime = d_oracle$k_obs, ftype = d_oracle$event, trt = d_oracle$A,
+  adjustVars = d_oracle[, W_oracle],
+  glm.trt   = fW_oracle,
+  glm.ftime = paste("trt * stage +", fW_oracle, "+ t"),  # trt * stage: a treatment-by-
+                                                 # stage interaction, because Box 1's
+                                                 # true model has the treatment effect
+                                                 # shrink with stage
+  glm.ctime = paste("trt +", fW_oracle, "+ t"),
+  method = "hazard", t0 = K, returnModels = TRUE))
+# Re-use tmle_curve() from Box 11 (with the oracle's own data/adjustment set)
+# instead of writing a near-identical second copy of the targeting loop.
+cur_oracle <- tmle_curve(fit_oracle, data = d_oracle, adjust_vars = d_oracle[, W_oracle])
+oracle0 <- cur_oracle$S0; oracle1 <- cur_oracle$S1
+round(c(S0_3 = S_at(oracle0, 3), S1_3 = S_at(oracle1, 3),
+        dRMST = rmst_trap(oracle1) - rmst_trap(oracle0)), 3)
+
 ## ------------------------------- Box 16 -------------------------------
 ## THE TRUTH, and Table 4. Because the data-generating process is known
 ## (Box 1), the true survival curve and the true RMST have CLOSED-FORM
@@ -563,83 +622,10 @@ table4 <- rbind(true_rows,
                   c(S_at(x[[1]], 3), S_at(x[[2]], 3), f(x[[2]]) - f(x[[1]]))
                 })))
 colnames(table4) <- c("S0_3", "S1_3", "dRMST")
-round(table4, 3)
-
-## Box 12b (oracle TMLE) is fitted below; its row is appended to table4
-## after it runs -- see the end of this script for the final table.
-
-## ------------------------------- Box 12b -------------------------------
-## THE ORACLE MODEL. Boxes 9-12 all use "main terms" models (age, sex, ...
-## entered linearly), but Box 1 built in a quadratic age term and an
-## age-by-comorbidity interaction that a main-terms model cannot capture.
-## This box asks: if we GIVE the model those exact extra terms (quadratic
-## age, age:comorbidity, and a stage:treatment interaction, matching how
-## treatment's benefit was generated to shrink with stage), how much of the
-## bias seen in Box 9-11 goes away? This is an "oracle" in the sense that a
-## real analyst wouldn't know the true functional form in advance -- it is
-## an upper bound on what a correctly specified PARAMETRIC model can
-## achieve, for comparison with the data-ADAPTIVE Super Learner of Box 12.
-## If Box 12 (Super Learner) and this oracle land close together, that is
-## direct evidence the Super Learner successfully discovered the right
-## functional form on its own.
-d_oracle <- d
-d_oracle$agec       <- (d_oracle$age - 68) / 10
-d_oracle$age2       <- d_oracle$agec^2                    # the quadratic term Box 1 used
-d_oracle$age_comorb <- d_oracle$agec * d_oracle$comorb    # the interaction Box 1 used
-W_oracle  <- c(W, "age2", "age_comorb")
-fW_oracle <- paste(W_oracle, collapse = " + ")
-fit_oracle <- suppressWarnings(survtmle(
-  ftime = d_oracle$k_obs, ftype = d_oracle$event, trt = d_oracle$A,
-  adjustVars = d_oracle[, W_oracle],
-  glm.trt   = fW_oracle,
-  glm.ftime = paste("trt * stage +", fW_oracle, "+ t"),  # trt * stage: a treatment-by-
-                                                 # stage interaction, because Box 1's
-                                                 # true model has the treatment effect
-                                                 # shrink with stage
-  glm.ctime = paste("trt +", fW_oracle, "+ t"),
-  method = "hazard", t0 = K, returnModels = TRUE))
-# Re-use tmle_curve() from Box 11 (with the oracle's own data/adjustment set)
-# instead of writing a near-identical second copy of the targeting loop.
-cur_oracle <- tmle_curve(fit_oracle, data = d_oracle, adjust_vars = d_oracle[, W_oracle])
-oracle0 <- cur_oracle$S0; oracle1 <- cur_oracle$S1
-round(c(S0_3 = S_at(oracle0, 3), S1_3 = S_at(oracle1, 3),
-        dRMST = rmst_trap(oracle1) - rmst_trap(oracle0)), 3)
-
-## Final Table 4, with the oracle row appended.
+# Append the oracle row fitted in Box 12b, then print the full Table 4.
 table4 <- rbind(table4, "TMLE (oracle, correct forms)" =
   c(S_at(oracle0, 3), S_at(oracle1, 3), rmst_trap(oracle1) - rmst_trap(oracle0)))
 round(table4, 3)
-
-## ------------------------------- Box 13 continued (causal CIF) -----------
-## The crude cumulative incidence in Box 13 is just as confounded as the
-## naive Kaplan-Meier curve of Box 2 -- it compares observed treatment
-## groups with no adjustment. This continuation applies the SAME two
-## weights already built above (IPTW for confounding, from Box 3; IPCW for
-## censoring, from Box 5, evaluated at a single fixed horizon t* instead of
-## varying over time) to get a confounding-adjusted ("causal") cumulative
-## incidence at t* = 3 years, reusing d_cr, cif and G() from Box 13 above.
-## This is a "Hajek" or "horizon-IPCW" estimator: rather than reconstructing
-## a whole weighted step function as Box 6 did, it just asks "what state is
-## each patient in AT t*" and takes a weighted average of that single
-## snapshot -- simpler, but only valid at the one fixed horizon requested.
-t_star <- 3
-# known: for a weighted average "at t*" to be computable for a patient, we
-# need to actually know their state at t* -- true for anyone still being
-# followed (or who had an event) at or after t*, but NOT for someone
-# censored before t* (we don't know what would have happened to them by t*).
-known  <- d_cr$time_cr >= t_star | d_cr$status != "censored"
-state  <- ifelse(d_cr$time_cr >= t_star, "alive", as.character(d_cr$status))
-w_c    <- ifelse(known, 1 / pmax(G(pmin(d_cr$time_cr, t_star)), 0.05), 0)   # patients
-                                                 # with unknown state at t* get weight 0
-                                                 # (excluded); G() is bounded away from 0
-w      <- d$w_a * w_c                           # treatment weight x horizon-IPCW weight
-states <- c("alive", "cancer death", "other death")
-cif_causal <- t(sapply(0:1, function(a) {
-  i <- d_cr$A == a
-  sapply(states, function(s) sum(w[i] * (state[i] == s)) / sum(w[i]))
-}))
-dimnames(cif_causal) <- list(c("A = 0", "A = 1"), states)
-round(cif_causal, 3)
 
 ## ------------------------------- Box 19 --------------------------------
 ## BOOTSTRAP CONFIDENCE INTERVAL for the RMST difference. survtmle gives a
