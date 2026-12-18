@@ -13,9 +13,7 @@ Run them in this order, from this directory.
 The code in each box of the article appears, line for line, in these files.
 Box 12b is the oracle companion to the Super Learner TMLE of Box 12, and the
 Python appendix carries its own B1–B7 numbering so that nothing collides with
-the R boxes. A Quarto rendering of the whole manuscript (code and prose
-together) is in [`qmd/`](qmd/): `manuscript.qmd` is generated from the
-article source by `qmd/build_qmd.py`.
+the R boxes.
 
 **New to causal inference, TMLE, or this kind of R/Python code?** Both R
 scripts and the Python script carry extended comments explaining not just
