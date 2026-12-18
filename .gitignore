@@ -1,11 +1,6 @@
 *.rds
 figures/
-qmd/figures/
-qmd/.quarto/
-qmd/manuscript.pdf
-qmd/manuscript.tex
-qmd/manuscript.html
-qmd/*_files/
+qmd/
 __pycache__/
 *.pyc
 .Rhistory
