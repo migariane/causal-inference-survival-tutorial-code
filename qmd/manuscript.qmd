@@ -31,8 +31,7 @@ format:
     fontsize: 10pt
 ---
 
-Introduction
-============
+# Introduction
 
 Clinical and epidemiological research on event-time outcomes is dominated by one summary measure: the hazard ratio from a Cox proportional hazards model.[@cox1972regression] It is reported in trials, in registry studies, and in almost every observational comparison of treatments. The measure is convenient, but it answers a question that is rarely the question of interest. A hazard ratio compares the instantaneous event rate among those still at risk in one group with that among those still at risk in another. Those risk sets are selected by the treatment itself and by unmeasured prognostic factors, so the comparison is conditional on survival to each time and is not a contrast of two well-defined populations. The problem is not a technicality: hazard ratios are non-collapsible, so a conditional hazard ratio and a marginal hazard ratio differ even when there is no confounding at all, and the marginal hazard ratio does not in general equal any weighted average of conditional ones.[@hernan2010hazards; @cole2008constructing; @uno2014moving]
 
@@ -44,45 +43,39 @@ The tutorial complements rather than replaces existing resources. The book by He
 
 **Organization:** §2 explains why conventional survival analyses are not causal. §3 defines the counterfactual framework and the estimands. §4 states the identification assumptions and §5 turns them into a target trial template. §6 presents the three estimator families with code and diagnostics. §§7--10 cover time-varying confounding, competing risks, heterogeneity, and sensitivity analysis. §11 works through a cancer registry simulation with known truth, §12 gives a reporting checklist, and §13 discusses limitations and extensions.
 
-Why conventional survival analysis is not causal
-================================================
+# Why conventional survival analysis is not causal
 
-Conditioning on the past
-------------------------
+## Conditioning on the past
 
 A hazard is a conditional quantity: it describes the event rate at time $t$ among those who have survived event-free and uncensored to $t$. Two consequences follow. The comparison is made within a risk set that is itself shaped by earlier treatment and earlier events, and it therefore changes as the composition of that risk set changes. When treatment affects the event, the treated and untreated risk sets diverge over time in their unmeasured composition, and the hazard ratio becomes a time-varying summary of a shifting comparison rather than a single effect [@Bull1997]. This is why a hazard ratio can be far from one while the two survival curves are nearly identical, and why it can suggest a benefit that disappears when expressed as a difference in survival probability.[@hernan2010hazards]
 
-Non-collapsibility
-------------------
+## Non-collapsibility
 
 Even in a randomized trial with no confounding, the conditional hazard ratio from a model that includes a strong prognostic covariate differs from the marginal hazard ratio obtained without it. The difference is not bias; it is a property of the hazard ratio as a measure [@hernan2010hazards]. The practical implication is that hazard ratios from models with different adjustment sets are not comparable, that a change in the estimate after adjustment cannot be read as a change in confounding, and that a subgroup-specific hazard ratio cannot be compared with the overall hazard ratio to infer effect modification. Risk differences, risk ratios, survival differences, and differences in restricted mean survival time do not share this property: they are collapsible, so marginal and conditional versions coincide when the model is correctly specified, and there is no confounding.[@greenland1999; @martinussen2013]
 
-Censoring and competing events
-------------------------------
+## Censoring and competing events
 
 Loss to follow-up is easy to treat as a nuisance --- the reason the sample thins out over time --- but it is part of the causal question, not a technicality to be managed afterwards. A standard Kaplan-Meier or Cox analysis quietly assumes that, within the model, the patients still under observation at any time are representative of those who were censored: censoring is taken to be non-informative. In a registry study that assumption is rarely innocent. If censoring depends on prognostic factors that also depend on treatment --- as when more deprived or sicker patients are both treated differently and lost to follow-up sooner --- the observed survival curve estimates survival in a hypothetical population in which nobody is lost, which is not the population the question is about. Inverse probability of censoring weights address this by reweighting the remaining individuals to represent those who were censored, but the weights are only as good as the censoring model and the positivity of the censoring distribution [@cole2008constructing].
 
 Competing events need separate treatment. When death precludes the event of interest, a Kaplan-Meier curve that censors at death estimates the probability of surviving the event in a world where death cannot occur, and it therefore overestimates the observed incidence. The correct summary is the cumulative incidence function, which accounts for the fact that individuals who experience a competing event can no longer experience the event of interest. §8 develops this.[@austin2016; @young2020]
 
-Immortal time
--------------
+## Immortal time
 
 A frequent and severe error in observational studies is to classify individuals by information that is only available after baseline, for example by defining treatment groups according to prescriptions dispensed during follow-up. Individuals who receive treatment later must survive until that moment, so the treated group contains a period during which death was impossible. The resulting bias, immortal time bias, can create strong apparent benefits from ineffective treatments [@suissa2008immortal]. The remedy is design-based: eligibility, treatment strategies, and time zero must be aligned so that no individual is classified using future information.[@hernan2016]
 
-Causal framework and estimands
-==============================
+# Causal framework and estimands
 
-Potential outcomes
-------------------
+## Potential outcomes
 
 For each individual, let $T^a$ be the time to the event that would be observed if treatment were set to $a$, and let $C^a$ be the corresponding censoring time. We observe $A$, $T=\min(T^A,C^A,\tau)$, the event indicator, and baseline covariates $L$. For a sustained treatment strategy, $a$ denotes the whole regime (for example, initiate treatment at time zero and remain on it), not a single dose.
 
 The counterfactual survival function under strategy $a$ is
 
-$$S_a(t) = P(T^a > t), \qquad t \in [0,\tau],$$ and the corresponding risk is $F_a(t)=1-S_a(t)$. These are the quantities that a trial would estimate, and they are the natural targets for a time-to-event causal analysis.
+$$\begin{equation}
+S_a(t) = P(T^a > t), \qquad t \in [0,\tau],
+\end{equation}$$ and the corresponding risk is $F_a(t)=1-S_a(t)$. These are the quantities that a trial would estimate, and they are the natural targets for a time-to-event causal analysis.
 
-Choosing an estimand
---------------------
+## Choosing an estimand
 
 Three estimands cover most applied questions.
 
@@ -90,61 +83,61 @@ Three estimands cover most applied questions.
 
 **Difference or ratio in restricted mean survival time.** Define
 
-$$\text{RMST}_a(\tau) = \int_0^{\tau} S_a(t)\,dt.$$ The difference $\text{RMST}_1(\tau)-\text{RMST}_0(\tau)$ is the average gain in event-free time within the horizon $\tau$, expressed in the units of the time scale. It is collapsible, it does not require proportional hazards, and it remains well defined when the curves cross. Its interpretation as an average over the horizon is usually easier to communicate than a hazard ratio, and regulatory and clinical guidance increasingly favor it [@uno2014moving].
+$$\begin{equation}
+\text{RMST}_a(\tau) = \int_0^{\tau} S_a(t)\,dt.
+\end{equation}$$ The difference $\text{RMST}_1(\tau)-\text{RMST}_0(\tau)$ is the average gain in event-free time within the horizon $\tau$, expressed in the units of the time scale. It is collapsible, it does not require proportional hazards, and it remains well defined when the curves cross. Its interpretation as an average over the horizon is usually easier to communicate than a hazard ratio, and regulatory and clinical guidance increasingly favor it [@uno2014moving].
 
 **Cumulative incidence in the presence of competing events.** With competing event $k$, the target is $F_a^{(k)}(t)=P(T^a \le t, K^a = k)$, and comparisons are made on the difference or ratio of cumulative incidences at a fixed time. Cause-specific hazards are useful for etiological questions about the rate among those still at risk, but they are not the same parameter as the cumulative incidence.
 
 A tutorial cannot choose for the analyst, but it can insist on one rule: **write the estimand, with its horizon, before looking at any estimate.** Every method in §6 targets one of these quantities, and mixing them, for example reporting a marginal hazard ratio as if it were a risk difference, is the most common source of misinterpretation in applied papers.
 
-Identification assumptions
-==========================
+# Identification assumptions
 
 Causal estimation from observational data requires assumptions that cannot be tested in the data at hand. Table 1 lists them, with the diagnostic that provides indirect evidence and the design or analytic remedy when the assumption is doubtful.
 
-Notation and symbol definitions
--------------------------------
+## Notation and symbol definitions
 
 Throughout this tutorial, the following notation is used consistently:
 
--   $A$ --- binary treatment or exposure (0 or 1)
+- $A$ --- binary treatment or exposure (0 or 1)
 
--   $L$ --- vector of baseline (pre-treatment) confounders (or partitioned into deprivation $D$ and other covariates in Figure 1)
+- $L$ --- vector of baseline (pre-treatment) confounders (or partitioned into deprivation $D$ and other covariates in Figure 1)
 
--   $T$ --- true event time
+- $T$ --- true event time
 
--   $C$ --- true censoring time
+- $C$ --- true censoring time
 
--   $\tilde{T}_i = \min(T_i, C_i)$ --- observed follow-up time for individual $i$
+- $\tilde{T}_i = \min(T_i, C_i)$ --- observed follow-up time for individual $i$
 
--   $\tau$ --- the fixed analysis horizon (here $\tau = 5$ years); the estimands are defined on $[0,\tau]$, for example the restricted mean survival time $\text{RMST}_a(\tau) = \int_0^{\tau} S_a(t)\,dt$
+- $\tau$ --- the fixed analysis horizon (here $\tau = 5$ years); the estimands are defined on $[0,\tau]$, for example the restricted mean survival time $\text{RMST}_a(\tau) = \int_0^{\tau} S_a(t)\,dt$
 
--   $e_a(L) = P(A=a \mid L)$ --- true propensity score
+- $e_a(L) = P(A=a \mid L)$ --- true propensity score
 
--   $\hat{e}_a(L)$ --- estimated propensity score from logistic regression
+- $\hat{e}_a(L)$ --- estimated propensity score from logistic regression
 
--   $G(t \mid A, L) = P(C > t \mid A, L)$ --- true probability of remaining uncensored to time $t$
+- $G(t \mid A, L) = P(C > t \mid A, L)$ --- true probability of remaining uncensored to time $t$
 
--   $\hat{G}(t \mid A, L)$ --- estimated via Cox model or other censoring model
+- $\hat{G}(t \mid A, L)$ --- estimated via Cox model or other censoring model
 
--   $m_a(L,t) = P(T > t \mid A=a, L)$ --- true outcome regression (conditional survival probability)
+- $m_a(L,t) = P(T > t \mid A=a, L)$ --- true outcome regression (conditional survival probability)
 
--   $\hat{m}_a(L,t)$ --- estimated outcome regression from parametric or machine learning model
+- $\hat{m}_a(L,t)$ --- estimated outcome regression from parametric or machine learning model
 
--   $S_a(t) = \int S(t \mid A=a, L=\ell) \, dF_L(\ell)$ --- causal survival curve under treatment regime $a$ (standardized over confounder distribution)
+- $S_a(t) = \int S(t \mid A=a, L=\ell) \, dF_L(\ell)$ --- causal survival curve under treatment regime $a$ (standardized over confounder distribution)
 
--   $h(t \mid A, L)$ --- cause-specific hazard function
+- $h(t \mid A, L)$ --- cause-specific hazard function
 
--   $H(t) = \int_0^t h(u) \, du$ --- cumulative hazard
+- $H(t) = \int_0^t h(u) \, du$ --- cumulative hazard
 
--   $Y_{ik}$ --- binary indicator that event occurs in interval $k$ for person $i$ (used in discrete-time models)
+- $Y_{ik}$ --- binary indicator that event occurs in interval $k$ for person $i$ (used in discrete-time models)
 
--   $w_i$ --- inverse probability weight for person $i$
+- $w_i$ --- inverse probability weight for person $i$
 
--   $\bar{A}_{i,k-1}$ --- entire treatment history of individual $i$ up to but not including interval $k$
+- $\bar{A}_{i,k-1}$ --- entire treatment history of individual $i$ up to but not including interval $k$
 
--   $\bar{L}_{ik}$ --- history of time-varying confounders (covariates) up to interval $k$
+- $\bar{L}_{ik}$ --- history of time-varying confounders (covariates) up to interval $k$
 
--   $D(t, O_i; \theta)$ --- efficient influence function; determines the semiparametric lower bound on asymptotic variance
+- $D(t, O_i; \theta)$ --- efficient influence function; determines the semiparametric lower bound on asymptotic variance
 
 Assumption                    Formal statement                                                     What can be checked                                                                              What to do if doubtful
   ----------------------------- -------------------------------------------------------------------- ------------------------------------------------------------------------------------------------ -----------------------------------------------------------------
@@ -159,8 +152,7 @@ Assumption                    Formal statement                                  
 
 The exchangeability assumption deserves emphasis because it is where most of the argument in a real paper should be. For a point exposure measured at baseline, adjustment for a sufficient set of baseline confounders is required. For a sustained strategy, the relevant condition is **sequential exchangeability**: at each time $k$, treatment assignment must be independent of future counterfactual outcomes given the observed treatment and covariate history. This condition is strictly stronger, because it must hold at every time point, and it cannot be satisfied by adjusting for baseline covariates alone when time-varying factors predict both subsequent treatment and the outcome [@robins1986new; @hernan2020whatif].
 
-Design first: emulating a target trial
-======================================
+# Design first: emulating a target trial
 
 The most consequential decisions in a causal analysis of event-time data are made before any model is fit. The target trial framework makes those decisions explicit by asking the analyst to describe the randomized trial that would answer the question, and then to emulate each of its components with observational data [@hernan2016bigdata]. Table 2 gives the template, filled in with the simulation used in §11.
 
@@ -181,24 +173,22 @@ Two points are easy to state and easy to violate. The first is that **time zero 
 
 The target trial framework also provides the natural place to record the estimand and the horizon, and to decide, in advance, how competing events will be handled. Analyses that skip this step tend to acquire their estimand retrospectively, from whatever the software returns.
 
-Estimators
-==========
+# Estimators
 
 All three families below target the same counterfactual survival curve $S_a(t)$. They differ in what they model and therefore in what can go wrong. Throughout, $L$ denotes baseline covariates, $A$ the treatment, $C$ the censoring time, and $T$ the event time; $\hat e(L)=P(A=1\mid L)$ is the propensity score and $\hat G(t\mid A,L)=P(C>t\mid A,L)$ the censoring survival function.
 
-Data structure
---------------
+## Data structure
 
 All code examples assume a rectangular data frame with the following columns:
 
--------------- --------------------------- --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  `A`            Treatment (0 or 1)          Binary, observed for all individuals at time zero
-  `W` or `L`     Baseline covariates         Measured at time zero; the adjustment set for confounding. In the worked example these are age, sex, deprivation quintile, stage, comorbidity, emergency presentation and screen detection
-  `time`         Follow-up time              $\min(T, C, \tau)$: minimum of event time, censoring time, and horizon
-  `event`        Event indicator (0/1)       1 if the event was observed; 0 if censored or administratively censored at $\tau$
-  `cens_time`    Censoring time              Observed censoring time (C). In real observational data, this is only known when censoring occurs; for fitting the censoring model use `Surv(time, 1-event)`
-  `cens_event`   Censoring indicator (0/1)   1 if censoring occurred before the event; 0 otherwise
-  -------------- --------------------------- --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-------------- ---------------------------------------- -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  `A`            Treatment (0 or 1)                       Binary, observed for all individuals at time zero
+  `W` or `L`     Baseline covariates                      Measured at time zero; the adjustment set for confounding. In the worked example these are age, sex, deprivation quintile, stage, comorbidity, emergency presentation and screen detection
+  `time`         Follow-up time                           $\min(T, C, \tau)$: minimum of event time, censoring time, and horizon
+  `event`        Event indicator (0/1)                    1 if the event was observed; 0 if censored or administratively censored at $\tau$
+  `cens_time`    Follow-up time for the censoring model   $\min(C, T, \tau)$: the observed follow-up at which the patient is censored, dies, or reaches the horizon --- the same value as `time`. In real observational data, fit the censoring model to `Surv(time, 1-event)`, which is equivalent
+  `cens_event`   Censoring indicator (0/1)                1 if the patient was lost to follow-up (censored) before death and before the horizon $\tau$; 0 otherwise
+  -------------- ---------------------------------------- -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 The code is organized as numbered boxes, one step of the analysis each. Every code box is followed by a numbered output box that shows exactly what the code prints; code boxes and output boxes are numbered separately. Run top to bottom in one R session, Boxes 1--17 reproduce every R output box and Table 4, with the bootstrap interval of Box 20 at the end; Box 18, the 200-cohort replication behind Table 5, and Box 19, which draws Figures 1--2, are separate scripts because the replication reruns the whole analysis 200 times. The same code is available as the script `causal_survival_tutorial.R` in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>, together with the Python version. Box 1 loads the packages and simulates the cohort analysed throughout; the data-generating process and the clinical scenario behind it are described in §11.1. The cohort here is built by hand so that every part of the data-generating process is visible and under the reader's control; for standard survival designs the `survsim` package offers a convenient ready-made alternative.
 
@@ -249,8 +239,8 @@ sim_data <- function(n = 2000, seed = 2026) {
   data.frame(age, sex, dep, stage, comorb, emerg, screen, A,
              time  = pmin(Tobs, C, tau),
              event = as.integer(Tobs <= C & Tobs <= tau),
-             cens_time  = pmin(C, tau),
-             cens_event = as.integer(C < pmin(Tobs, tau)),
+             cens_time  = pmin(C, Tobs, tau),   # follow-up time for the censoring model (= time)
+             cens_event = as.integer(C < pmin(Tobs, tau)),  # 1 = lost to follow-up before death and tau
              lam0 = lam0, lam1 = lam1, T0 = T0, T1 = T1)
 }
 d <- sim_data()
@@ -295,8 +285,7 @@ round(c(S0_3 = S_at(naive0, 3), S1_3 = S_at(naive1, 3),
 
 The naive RMST difference, 1.711 years, is more than two and a half times the true value of 0.664 years (Table 4), because the patients who receive optimal treatment are younger, less comorbid, less deprived and diagnosed at an earlier stage. The crude comparison does not merely exaggerate the benefit; it misstates both arms, placing three-year survival without treatment at 0.273 when the truth is 0.421.
 
-Inverse probability weighting with censoring weights
-----------------------------------------------------
+## Inverse probability weighting with censoring weights
 
 The weighted estimator constructs a pseudo-population in which treatment is independent of the measured confounders, and in which censoring is independent of the outcome [@robins1986new; @cole2008constructing]. The weight for individual $i$ has two components:
 
@@ -304,7 +293,9 @@ The weighted estimator constructs a pseudo-population in which treatment is inde
 
 2.  **Censoring weight:** $\frac{\mathbb{1}\{\tilde{T}_i \ge t\}}{\hat{G}(t \mid A_i, L_i)}$, where $\hat{G}(t \mid A_i, L_i)$ is the estimated probability of remaining uncensored to time $t$, given treatment $A_i$ and confounders $L_i$ (fitted from a Cox or other censoring model), and $\mathbb{1}\{\tilde{T}_i \ge t\}$ is the observed at-risk indicator (using observed time $\tilde{T}_i$, not the latent true time). This weight upweights individuals who remain uncensored longer, to account for censoring bias.
 
-The combined weight is: $$w_i(t) = \frac{\mathbb{1}\{A_i=a\}}{\hat{e}_a(L_i)} \times \frac{\mathbb{1}\{\tilde{T}_i \ge t\}}{\hat{G}(t \mid A_i, L_i)},$$ where $\mathbb{1}\{\tilde{T}_i \ge t\}$ is the observed at-risk indicator, and the survival curve is the weighted Kaplan-Meier estimator computed with these time-dependent weights. Stabilized weights, which replace the numerator by the marginal probability of the observed treatment, reduce variance without changing consistency; truncation at a percentile of the weight distribution trades a small bias for a large reduction in variance and should be reported. With seven covariates of mixed type the stabilized version is the sensible default, and the code below uses it, truncated at the 99th percentile.
+The combined weight is: $$\begin{equation}
+w_i(t) = \frac{\mathbb{1}\{A_i=a\}}{\hat{e}_a(L_i)} \times \frac{\mathbb{1}\{\tilde{T}_i \ge t\}}{\hat{G}(t \mid A_i, L_i)},
+\end{equation}$$ where $\mathbb{1}\{\tilde{T}_i \ge t\}$ is the observed at-risk indicator, and the survival curve is the weighted Kaplan-Meier estimator computed with these time-dependent weights. Stabilized weights, which replace the numerator by the marginal probability of the observed treatment, reduce variance without changing consistency; truncation at a percentile of the weight distribution trades a small bias for a large reduction in variance and should be reported. With seven covariates of mixed type the stabilized version is the sensible default, and the code below uses it, truncated at the 99th percentile.
 
 Three diagnostics matter. The first is **balance**: standardized mean differences for every confounder before and after weighting, with a threshold of about 0.1 as a convention. The second is the **effective sample size**, $(\sum w)^2 / \sum w^2$, which reveals when a few individuals carry the analysis. The third is the **stability of the estimate across truncation levels**; an estimate that moves substantially when the 99th percentile is replaced by the 95th is not a robust result.
 
@@ -369,7 +360,7 @@ round(c(HR_dep = exp(coef(cens)[["dep"]]), HR_age = exp(coef(cens)[["age"]]),
         G3_min = min(G(3)), G3_mean = mean(G(3)), G3_max = max(G(3))), 3)
 ```
 
-Each additional deprivation quintile raises the rate of loss to follow-up by 15%. At three years, 86% of the cohort remains uncensored on average, but the individual probabilities range from 0.69 to 0.96, so the inverse-probability-of-censoring weights range by a factor of 1.4. Because deprivation also predicts death, treating censoring as uninformative would bias the comparison in a direction set by the social gradient, not by chance.
+Each additional deprivation quintile raises the rate of loss to follow-up by 20%. At three years, 81% of the cohort remains uncensored on average, but the individual probabilities range from 0.66 to 0.91, so the inverse-probability-of-censoring weights range by a factor of 1.4. Because deprivation also predicts death, treating censoring as uninformative would bias the comparison in a direction set by the social gradient, not by chance.
 
 Box 6 combines both weights in a Kaplan-Meier estimator computed by hand, because the censoring weights change over time and standard survival functions accept only fixed weights.
 
@@ -395,16 +386,25 @@ round(c(S0_3 = S_at(iptw0, 3), S1_3 = S_at(iptw1, 3),
         dRMST = rmst(iptw1) - rmst(iptw0)), 3)
 ```
 
-Weighting removes most of the confounding: the RMST difference falls from 1.711 years to 0.911, against a true value of 0.664, and three-year survival without treatment rises from 0.273 to 0.409, close to the true 0.421. What remains is a residual overstatement of about a quarter of a year, and it is instructive. Balance is perfect (Output 4) and the weights are not extreme (Output 3), so neither diagnostic reveals the problem: the propensity model is linear in age while the truth is not, and weighting can only balance the terms the model contains. This is the limitation that the doubly robust estimators of §6.4 address.
+Weighting removes most of the confounding: the RMST difference falls from 1.711 years to 0.912, against a true value of 0.664, and three-year survival without treatment rises from 0.273 to 0.401, close to the true 0.421. What remains is a residual overstatement of about a quarter of a year, and it is instructive. Balance is perfect (Output 4) and the weights are not extreme (Output 3), so neither diagnostic reveals the problem: the propensity model is linear in age while the truth is not, and weighting can only balance the terms the model contains. This is the limitation that the doubly robust estimators of §6.4 address.
 
-The parametric g-formula
-------------------------
+## The parametric g-formula
 
 The g-formula standardizes the conditional distribution of the outcome over the confounder distribution:
 
-$$S_a(t) = \int S(t \mid A=a, L=\ell)\, dF_L(\ell).$$ In practice, the integral is replaced by an average over the empirical distribution of $L$, and the conditional survival is obtained from a model. Two implementations are common. The first fits a Cox model for the hazard, obtains the baseline cumulative hazard $\hat H_0(t)$, and computes $\hat S_a(t) = n^{-1}\sum_i \exp[-\hat H_0(t)\exp(\hat\beta_a a + \hat\beta_L L_i)]$. This is simple but inherits the proportional hazards assumption, and it can extrapolate badly at the tail.
+$$\begin{equation}
+S_a(t) = \int S(t \mid A=a, L=\ell)\, dF_L(\ell).
+\end{equation}$$ In practice, the integral is replaced by an average over the empirical distribution of $L$, and the conditional survival is obtained from a model. Two implementations are common. The first fits a Cox model for the hazard, obtains the baseline cumulative hazard $\hat H_0(t)$, and computes $\hat S_a(t) = n^{-1}\sum_i \exp[-\hat H_0(t)\exp(\hat\beta_a a + \hat\beta_L L_i)]$. This is simple but inherits the proportional hazards assumption, and it can extrapolate badly at the tail.
 
-The second discretizes time into $K$ intervals, $[t_0, t_1), [t_1, t_2), \ldots, [t_{K-1}, \tau]$, and fits a pooled logistic model for the interval-specific event probability, $$\text{logit}\,P(Y_{ik}=1 \mid A_i, L_i, k) = \alpha_k + \beta A_i + \gamma L_i,$$where $Y_{ik}=1$ if the event occurs in interval $k$ for an individual at risk at the start of interval $k$. The predicted interval-specific event probability for individual $i$ under treatment regime $a$ is: $$\hat{h}_{aik} = \hat{P}(Y_{ik}=1 \mid A_i=a, L_i, k),$$obtained from the fitted logistic model by setting treatment to $a$ for that individual. Survival to time $t_k$ for individual $i$ is obtained by chaining the individual predicted hazards: $$\hat{S}_{ai}(t_k)=\prod_{j=1}^{k}(1-\hat{h}_{aij}),$$where the product is taken over all intervals $j = 1, \ldots, k$. The final standardized causal survival curve is obtained by averaging these chained individual survival probabilities across the observed distribution of baseline confounders: $$\hat{S}_a(t_k)=n^{-1}\sum_{i=1}^{n}\prod_{j=1}^{k}(1-\hat{h}_{aij}).$$This version is more robust in practice, extends directly to time-varying covariates and to dynamic regimes, and is the formulation used by the parametric g-formula literature.
+The second discretizes time into $K$ intervals, $[t_0, t_1), [t_1, t_2), \ldots, [t_{K-1}, \tau]$, and fits a pooled logistic model for the interval-specific event probability, $$\begin{equation}
+\text{logit}\,P(Y_{ik}=1 \mid A_i, L_i, k) = \alpha_k + \beta A_i + \gamma L_i,
+\end{equation}$$where $Y_{ik}=1$ if the event occurs in interval $k$ for an individual at risk at the start of interval $k$. The predicted interval-specific event probability for individual $i$ under treatment regime $a$ is: $$\begin{equation}
+\hat{h}_{aik} = \hat{P}(Y_{ik}=1 \mid A_i=a, L_i, k),
+\end{equation}$$obtained from the fitted logistic model by setting treatment to $a$ for that individual. Survival to time $t_k$ for individual $i$ is obtained by chaining the individual predicted hazards: $$\begin{equation}
+\hat{S}_{ai}(t_k)=\prod_{j=1}^{k}(1-\hat{h}_{aij}),
+\end{equation}$$where the product is taken over all intervals $j = 1, \ldots, k$. The final standardized causal survival curve is obtained by averaging these chained individual survival probabilities across the observed distribution of baseline confounders: $$\begin{equation}
+\hat{S}_a(t_k)=n^{-1}\sum_{i=1}^{n}\prod_{j=1}^{k}(1-\hat{h}_{aij}).
+\end{equation}$$This version is more robust in practice, extends directly to time-varying covariates and to dynamic regimes, and is the formulation used by the parametric g-formula literature.
 
 Box 7 implements the first version.
 
@@ -479,23 +479,30 @@ round(c(S0_3 = S_at(dt0, 3), S1_3 = S_at(dt1, 3), dRMST = rmst_trap(dt1) - rmst_
 
 The RMST difference is 0.798 years. The Cox and discrete-time implementations agree to within 0.025 years, which bounds the combined effect of discretization at $K=10$ and of the proportional hazards constraint; both remain 0.11--0.14 years above the truth, because both are linear in age where the truth is not.
 
-Augmented weighting and targeted maximum likelihood
----------------------------------------------------
+## Augmented weighting and targeted maximum likelihood
 
 The augmented estimator combines the outcome regression $\hat m_a(L,t)=P(T>t\mid A=a,L)$ with the treatment and censoring models:
 
-$$\hat S_a(t) = \frac{1}{n}\sum_i \left[ \frac{\mathbb{1}\{A_i=a\}}{\hat e_a(L_i)} \left( \frac{\mathbb{1}\{\tilde T_i>t\}}{\hat G(t\mid A_i,L_i)} - \hat m_a(L_i,t)\right) + \hat m_a(L_i,t) \right],$$ where $\tilde T_i=\min(T_i,C_i)$ is the observed follow-up time. This simple form is consistent if the censoring model is correct and either the propensity score or the outcome model is correct [@bang2005doubly]; adding an augmentation term for censoring, as TMLE does implicitly, makes the estimator consistent if either the outcome model, or the treatment and censoring models together, are correct [@talbot2025guidelines]. Targeted maximum likelihood estimation adds a fluctuation step that solves the efficient influence function equation, which improves finite-sample behavior, keeps the estimate inside the parameter space, and permits valid inference from the influence curve. The price is complexity: the targeting step must be implemented correctly, and with a poorly behaved initial estimator or extreme weights, the fluctuation can be unstable.
+$$\begin{equation}
+\hat S_a(t) = \frac{1}{n}\sum_i \left[ \frac{\mathbb{1}\{A_i=a\}}{\hat e_a(L_i)} \left( \frac{\mathbb{1}\{\tilde T_i>t\}}{\hat G(t\mid A_i,L_i)} - \hat m_a(L_i,t)\right) + \hat m_a(L_i,t) \right],
+\end{equation}$$ where $\tilde T_i=\min(T_i,C_i)$ is the observed follow-up time. This simple form is consistent if the censoring model is correct and either the propensity score or the outcome model is correct [@bang2005doubly]; adding an augmentation term for censoring, as TMLE does implicitly, makes the estimator consistent if either the outcome model, or the treatment and censoring models together, are correct [@talbot2025guidelines]. Targeted maximum likelihood estimation adds a fluctuation step that solves the efficient influence function equation, which improves finite-sample behavior, keeps the estimate inside the parameter space, and permits valid inference from the influence curve. The price is complexity: the targeting step must be implemented correctly, and with a poorly behaved initial estimator or extreme weights, the fluctuation can be unstable.
 
 For discrete-time survival (as implemented in the `survtmle` package [@benkeser_survtmle]), the TMLE algorithm proceeds in two steps.\
 **Step 1: Initial estimators.** Fit the following models to person-interval data:
 
--   **Outcome model:** Logistic regression to obtain $\hat{m}_a^{(0)}(L_i, k) = P(Y_{ik}=1 \mid A_i=a, L_i, k)$
+- **Outcome model:** Logistic regression to obtain $\hat{m}_a^{(0)}(L_i, k) = P(Y_{ik}=1 \mid A_i=a, L_i, k)$
 
--   **Treatment model:** Estimate $\hat{e}_a(L_i) = P(A_i=a \mid L_i)$
+- **Treatment model:** Estimate $\hat{e}_a(L_i) = P(A_i=a \mid L_i)$
 
--   **Censoring model:** Cox proportional hazards or other model to obtain $\hat{G}^{(0)}(k \mid A_i, L_i) = P(C_i > t_k \mid A_i, L_i)$
+- **Censoring model:** Cox proportional hazards or other model to obtain $\hat{G}^{(0)}(k \mid A_i, L_i) = P(C_i > t_k \mid A_i, L_i)$
 
-**Step 2: Targeting (fluctuation).** Solve the estimating equation based on the efficient influence function. For each interval $k$, fit an offset logistic fluctuation model: $$\text{logit}\,P(Y_{ik}=1 \mid A_i, L_i, k) = \text{logit}\,\hat{h}_{aik}^{(0)} + \epsilon \cdot H(k, A_i, L_i),$$where $H(k, A_i, L_i)$ is the *clever covariate* that encodes the doubly robust correction. For the discrete-time hazard TMLE targeting fixed-time survival probability at time $t_0$: $$H(k, A_i, L_i) = -\frac{\mathbb{1}\{A_i=a\}}{\hat{e}_a(L_i)\,\hat{G}^{(0)}(k-1 \mid A_i, L_i)} \frac{\hat{S}_a^{(0)}(t_0 \mid L_i)}{\hat{S}_a^{(0)}(k \mid L_i)} \mathbb{1}\{\tilde{T}_i \ge t_k\} \quad \text{for } k \le t_0, \quad 0 \text{ for } k > t_0,$$where $\mathbb{1}\{\tilde{T}_i \ge t_k\}$ is the observed at-risk indicator, and the survival-ratio term $\hat{S}_a^{(0)}(t_0 \mid L_i)/\hat{S}_a^{(0)}(k \mid L_i)$ arises from the marginal chain rule for $h_a(k \mid L_i)$'s contribution to $S_a(t_0 \mid L_i)$. For RMST targets, the formula differs and is implemented directly in Box B5. The coefficient $\epsilon$ is estimated by maximum likelihood on the offset logistic model. The updated outcome model $\hat{h}_{aik}^{(1)}$ satisfies the doubly robust property: it is consistent if either the outcome model or the treatment and censoring models together are correct. The survival curve under treatment $a$ is: $$\hat{S}_a(t_k) = n^{-1} \sum_{i=1}^{n} \prod_{j=1}^{k} \left(1 - \hat{h}_{aij}^{(1)}\right),$$and standard errors are computed from the influence curve, permitting valid inference even when initial models are misspecified (provided the doubly robust condition holds).
+**Step 2: Targeting (fluctuation).** Solve the estimating equation based on the efficient influence function. For each interval $k$, fit an offset logistic fluctuation model: $$\begin{equation}
+\text{logit}\,P(Y_{ik}=1 \mid A_i, L_i, k) = \text{logit}\,\hat{h}_{aik}^{(0)} + \epsilon \cdot H(k, A_i, L_i),
+\end{equation}$$where $H(k, A_i, L_i)$ is the *clever covariate* that encodes the doubly robust correction. For the discrete-time hazard TMLE targeting fixed-time survival probability at time $t_0$: $$\begin{equation}
+H(k, A_i, L_i) = -\frac{\mathbb{1}\{A_i=a\}}{\hat{e}_a(L_i)\,\hat{G}^{(0)}(k-1 \mid A_i, L_i)} \frac{\hat{S}_a^{(0)}(t_0 \mid L_i)}{\hat{S}_a^{(0)}(k \mid L_i)} \mathbb{1}\{\tilde{T}_i \ge t_k\} \quad \text{for } k \le t_0, \quad 0 \text{ for } k > t_0,
+\end{equation}$$where $\mathbb{1}\{\tilde{T}_i \ge t_k\}$ is the observed at-risk indicator, and the survival-ratio term $\hat{S}_a^{(0)}(t_0 \mid L_i)/\hat{S}_a^{(0)}(k \mid L_i)$ arises from the marginal chain rule for $h_a(k \mid L_i)$'s contribution to $S_a(t_0 \mid L_i)$. For RMST targets, the formula differs and is implemented directly in Box B.5. The coefficient $\epsilon$ is estimated by maximum likelihood on the offset logistic model. The updated outcome model $\hat{h}_{aik}^{(1)}$ satisfies the doubly robust property: it is consistent if either the outcome model or the treatment and censoring models together are correct. The survival curve under treatment $a$ is: $$\begin{equation}
+\hat{S}_a(t_k) = n^{-1} \sum_{i=1}^{n} \prod_{j=1}^{k} \left(1 - \hat{h}_{aij}^{(1)}\right),
+\end{equation}$$and standard errors are computed from the influence curve, permitting valid inference even when initial models are misspecified (provided the doubly robust condition holds).
 
 In R, `survtmle` implements TMLE with competing risks and right censoring. Two algorithms are available. With `method = "hazard"`, a pooled cause-specific hazard model is targeted; with `method = "mean"`, the iterated conditional means of Bang and Robins are used. A constraint that must be handled before any estimation: `ftime` must be an integer, so continuous event times must be discretized, and the choice of $K$ becomes part of the analysis. Short intervals lose less information but can leave intervals with no events or no censoring, which destabilizes the hazard fits; coarse intervals bias the estimate in a direction that is hard to predict. A workable rule is to use intervals as short as the data allow while keeping some events and some censoring in each, and the intervals need not have equal length: they can be longer where events are sparse [@talbot2025guidelines]. Here six-month intervals leave at least 46 deaths and 18 censored observations in every interval. Continuous-time TMLE avoids discretization altogether [@rytgaard2022continuous].
 
@@ -548,14 +555,13 @@ round(c(S0_3 = S_at(tmle0, 3), S1_3 = S_at(tmle1, 3),
 
 TMLE gives an RMST difference of 0.833 years, within 0.04 years of the discrete-time g-formula. That is the expected behaviour of a doubly robust estimator when both working models are built from the same main terms: the targeting step corrects the part of the outcome model that the treatment and censoring models can see, and the two estimators lean on the same misspecification. Double robustness protects against one model being wrong, not against both being wrong in the same way, and the remaining 0.17 years of bias is the price of assuming that age acts linearly in all three models. The next section removes that assumption.
 
-Data-adaptive estimation with Super Learner
--------------------------------------------
+## Data-adaptive estimation with Super Learner
 
 The parametric models used inside TMLE in Boxes 10--11 can be replaced by a Super Learner ensemble, which selects a cross-validated convex combination of candidate algorithms rather than committing to a single functional form. The motivation is protection against misspecification of the nuisance models: when the analyst does not know the shape of the treatment or hazard surface, a library that includes flexible learners can recover it, and the cross-validation oracle guarantees that the ensemble performs asymptotically as well as its best member [@talbot2025guidelines]. The doubly robust targeting step is unchanged; only the initial estimators become data-adaptive.
 
 Two details matter in practice. The targeting step is not optional: an ensemble chosen to predict the hazard well can still misestimate the treatment contrast, and the fluctuation along the clever covariate is what corrects it. And the counterfactual survival curves must be averaged over the observed covariates, not computed for an average patient, because hazard-based effects are non-collapsible. `survtmle` does both, so moving from Box 11 to Box 12 requires only replacing the three `glm.*` arguments with `SL.*` arguments naming a library.
 
-The choice of learners is not free. The influence-curve standard error of TMLE is valid only if the treatment, censoring and outcome fits converge to the truth fast enough and are not too adaptive to the sample they were fitted on [@balzer2023demystifying]. Tree ensembles such as random forests and gradient boosting can violate the second condition; in simulations they have produced biased estimates and confidence intervals that cover the truth less often than nominal [@talbot2025guidelines]. Three practical rules follow. First, build the library from learners of diverse complexity, from the sample mean and main-terms logistic regression through generalized additive models and multivariate adaptive regression splines, so that the ensemble can fall back on a simple model when the data support it. Second, if very flexible learners are needed, use cross-fitting: fit the nuisance models on part of the sample and predict for the rest, so that no individual's prediction comes from a model trained on that individual [@zivich2021crossfit]; Box B6 does this for the Python gradient-boosting version. Third, choose the number of cross-validation folds from the effective sample size, which for a binary or rare event is driven by the number of events rather than by $n$, and prefer the negative log-likelihood loss for binary outcomes [@phillips2023practical].
+The choice of learners is not free. The influence-curve standard error of TMLE is valid only if the treatment, censoring and outcome fits converge to the truth fast enough and are not too adaptive to the sample they were fitted on [@balzer2023demystifying]. Tree ensembles such as random forests and gradient boosting can violate the second condition; in simulations they have produced biased estimates and confidence intervals that cover the truth less often than nominal [@talbot2025guidelines]. Three practical rules follow. First, build the library from learners of diverse complexity, from the sample mean and main-terms logistic regression through generalized additive models and multivariate adaptive regression splines, so that the ensemble can fall back on a simple model when the data support it. Second, if very flexible learners are needed, use cross-fitting: fit the nuisance models on part of the sample and predict for the rest, so that no individual's prediction comes from a model trained on that individual [@zivich2021crossfit]; Box B.6 does this for the Python gradient-boosting version. Third, choose the number of cross-validation folds from the effective sample size, which for a binary or rare event is driven by the number of events rather than by $n$, and prefer the negative log-likelihood loss for binary outcomes [@phillips2023practical].
 
 Box 12 is Box 10 with the three parametric models replaced by a library of three learners --- the sample mean, main-terms logistic regression, and multivariate adaptive regression splines --- and the curve obtained from the same helper.
 
@@ -588,8 +594,7 @@ The estimate moves accordingly. The RMST difference is 0.766 years against 0.833
 
 The gain is real but modest, and it is worth saying why. The parametric models were wrong in a specific, limited way --- one quadratic term and one interaction --- and the estimators that ignored it were biased by about a sixth of the effect. Super Learner removes most of that bias at the cost of a longer run time and an ensemble whose behaviour must itself be diagnosed. When the parametric model is adequate the ensemble reproduces it and nothing is lost; when the covariate vector is large and its functional form unknown, which is the normal situation in registry data, there is no way to know which case one is in without fitting the ensemble.
 
-How the estimators relate
--------------------------
+## How the estimators relate
 
 Method        What is modeled                   Consistency requires                               Main diagnostic                                               Typical failure                                                                  Machine-learning fits
   ------------- --------------------------------- -------------------------------------------------- ------------------------------------------------------------- -------------------------------------------------------------------------------- --------------------------------------------------------------------------------------
@@ -601,26 +606,25 @@ Method        What is modeled                   Consistency requires            
 
 The practical recommendation that follows from Table 3 is to **fit at least two estimators with different modeling assumptions.** Agreement between a weighting estimator and a g-formula estimator is weak evidence that both models are adequate; disagreement is strong evidence that at least one is not, and the source of the disagreement is usually visible in the diagnostics. Reporting a single estimator, chosen after inspecting the results, removes the main safeguard that the causal literature offers.
 
-Time-varying confounding
-========================
+# Time-varying confounding
 
 The difficult case arises when a covariate $L_k$ predicts subsequent treatment $A_k$ and the event, and has itself been affected by earlier treatment $A_{k-1}$. Adjusting for $L_k$ in a Cox model then blocks part of the effect of $A_{k-1}$ that operates through $L_k$: the analysis conditions on a mediator and introduces bias, often toward the null. This is not a small-sample problem and it does not disappear with better measurement.
 
 Three approaches are standard. **Marginal structural models** construct cumulative weights [@robins1986new]. In the weight formula below, the notation is as follows:
 
--   $A_{ik}$ --- treatment (or exposure level) in interval $k$ for person $i$
+- $A_{ik}$ --- treatment (or exposure level) in interval $k$ for person $i$
 
--   $\bar{A}_{i,k-1}$ --- entire treatment history of person $i$ up to interval $k-1$ (i.e., all previous treatments)
+- $\bar{A}_{i,k-1}$ --- entire treatment history of person $i$ up to interval $k-1$ (i.e., all previous treatments)
 
--   $\bar{L}_{ik}$ --- history of time-varying confounders (covariates) up to interval $k$
+- $\bar{L}_{ik}$ --- history of time-varying confounders (covariates) up to interval $k$
 
--   $C_{ik}$ --- censoring indicator in interval $k$ (1 = censored in this interval, 0 = not censored)
+- $C_{ik}$ --- censoring indicator in interval $k$ (1 = censored in this interval, 0 = not censored)
 
--   $\bar{C}_{i,k-1}=0$ --- indicator that person $i$ was not censored before interval $k$ (i.e., still at risk)
+- $\bar{C}_{i,k-1}=0$ --- indicator that person $i$ was not censored before interval $k$ (i.e., still at risk)
 
--   $f(A_{ik} \mid \cdots)$ --- density or probability mass function of treatment given its history
+- $f(A_{ik} \mid \cdots)$ --- density or probability mass function of treatment given its history
 
--   $P(C_{ik}=0 \mid \cdots)$ --- probability of remaining uncensored in interval $k$ given its conditioning variables
+- $P(C_{ik}=0 \mid \cdots)$ --- probability of remaining uncensored in interval $k$ given its conditioning variables
 
 The cumulative weight is: $$\begin{aligned}w_i(t) = \prod_{k\le t} &\frac{f(A_{ik}\mid \bar A_{i,k-1})}{f(A_{ik}\mid \bar A_{i,k-1},\bar L_{ik})}\\ &\times \frac{P(C_{ik}=0\mid \bar A_{i,k-1},\bar C_{i,k-1}=0)}{P(C_{ik}=0\mid \bar A_{i,k-1},\bar L_{ik},\bar C_{i,k-1}=0)},\end{aligned}$$
 
@@ -628,8 +632,7 @@ and fit a weighted pooled logistic or weighted Cox model to obtain marginal, not
 
 Across all three, two rules apply. The time scale and the interval definition must be fixed before looking at the data, because the number of intervals changes the estimand and the weights. And the confounder-mediator distinction must be justified by subject-matter knowledge, not by the data: whether a variable measured after baseline is a confounder for later treatment or a mediator of earlier treatment is a causal question about the world, not a statistical one.
 
-Competing risks
-===============
+# Competing risks
 
 With a competing event, for example death when the event of interest is progression, censoring at the competing event estimates the survival curve in a hypothetical world where the competing event cannot occur. The observed incidence is lower, and the Kaplan-Meier estimator overestimates it.
 
@@ -684,8 +687,7 @@ Output 13 shows both crude estimates and causal estimates at three years. The cr
 
 The reporting consequence is worth stating explicitly: a paper that reports a cause-specific hazard ratio for cancer death while censoring deaths from other causes, and describes the result as a reduction in the risk of dying of cancer, has answered a different question from the one its readers will assume.
 
-Heterogeneity of effect
-=======================
+# Heterogeneity of effect
 
 Treatment effects on event-time outcomes vary across individuals, and the variation is often the point of the analysis. Two cautions apply. First, subgroup analyses based on hazard ratios are especially fragile, because non-collapsibility means that a subgroup hazard ratio can differ from the overall hazard ratio even when the subgroup risk difference is identical. Second, the number of subgroup comparisons in a typical paper guarantees apparent heterogeneity.
 
@@ -709,8 +711,7 @@ round(c(average_treatment_effect(csf), tapply(cate, d$stage, mean)), 3)
 
 The forest's average effect is 0.841 years with a standard error of 0.088, which is further from the truth than the TMLE of Box 12 and further than its own standard error suggests; the function warns that the estimated propensities reach 0.086 and 0.967, and with weights of that size the doubly robust scores are not well identified. The forest is used here for what it is good at, which is ranking rather than estimating the average: the mean predicted benefit falls from 0.82 and 0.84 years in stage I and II to 0.74 in stage III and 0.63 in stage IV, recovering the stage gradient that was built into the data-generating process, where the coefficient of treatment on the log hazard shrinks by 0.15 per stage. The ranking should still be validated in an independent sample and reported with a calibration check rather than as a set of definitive subgroup effects, and the overall average should be taken from an estimator built for it.
 
-Sensitivity analysis
-====================
+# Sensitivity analysis
 
 Every analysis in §6 assumes no unmeasured confounding. The assumption cannot be verified, but its consequences can be quantified. The **E-value** [@vanderweele2017evalue] is the minimum strength of association, on the risk ratio scale, that an unmeasured confounder would need to have with both treatment and outcome to explain away the observed association. It is reported for the point estimate and for the confidence limit closest to the null, and a small E-value indicates that a modest unmeasured confounder would suffice to change the conclusion.
 
@@ -734,11 +735,9 @@ round(c(rr_surv = rr_surv, e_surv = evalue(rr_surv),
 
 Three-year survival is 45% higher under treatment and the restricted mean 29% higher, giving E-values of 2.26 and 1.90. An unmeasured confounder would have to be associated with both the receipt of optimal treatment and survival by a risk ratio of about 2.3, above and beyond age, sex, deprivation, stage, comorbidity, presentation and screening, to explain away the three-year survival difference. That is a substantial association but not an implausible one in a registry study, where performance status and frailty are rarely recorded and are associated with both. The E-value is larger here than it would be for a weak effect, which is the point of reporting it: it scales with the estimate, and a reader can judge it against the confounders that are known to be missing.
 
-Worked example: a cancer registry simulation with known truth
-=============================================================
+# Worked example: a cancer registry simulation with known truth
 
-Data-generating process
------------------------
+## Data-generating process
 
 The simulation reproduces, in controlled form, the structure of the socioeconomic inequalities in cancer survival that motivate much applied work in cancer epidemiology. The cohort is a population-based registry of $n=2{,}000$ patients diagnosed with colorectal cancer. Seven characteristics are recorded at diagnosis --- age, sex, area-level deprivation quintile, stage (I to IV), Charlson comorbidity score (0, 1, 2 or more), emergency presentation, and screen detection --- together with the treatment actually received. The treatment $A$ is receipt of guideline-concordant treatment, that is, resection with adjuvant chemotherapy; the outcome is death from any cause within $\tau=5$ years.
 
@@ -769,8 +768,7 @@ P(1/1.25,\ \lambda_a\tau^{1.25})\big]$, so no simulation error enters the target
 
 ![Causal structure of the simulation. Area-level deprivation D affects the clinical covariates recorded at diagnosis (L: age, sex, stage, comorbidity, emergency presentation, screen detection), the treatment A, the time to death T and the censoring time C. Treatment is affected by D and L and affects T; censoring depends on D and L, so it is informative.](figures/fig1_dag.png){#fig-1}
 
-Results
--------
+## Results
 
 Table 4 reports three-year survival in each arm and the difference in restricted mean survival time over the five-year horizon, for every estimator against the known truth. Because the truth is known here, we can also ask a question no real analysis can answer: how much of each estimator's error comes from getting the functional form of the nuisance models wrong, and how much is intrinsic to the estimation framework? Box 16 settles it with an *oracle* TMLE --- the same discrete-time `survtmle` estimator as Box 12, but with the treatment and outcome models given the exact functional forms used to generate the data (the quadratic age term, the age-by-comorbidity interaction, and the stage-by-treatment interaction). It is a benchmark rather than a usable estimator, because in practice the functional form is never known; reading the other estimators against it separates functional-form bias from framework bias, and shows how much of the Super Learner's advantage is genuinely about flexibility rather than about targeting. Box 17 computes the truth in closed form and assembles the table.
 
@@ -843,7 +841,7 @@ Method                                    $S_0(3)$   $S_1(3)$   Difference in RM
   Truth (realized cohort)                   0.421      0.586      0.662
   Truth (population)                        0.421      0.586      0.664
   Naive Kaplan-Meier                        0.273      0.686      1.711
-  IPTW + IPCW                               0.409      0.626      0.911
+  IPTW + IPCW                               0.401      0.619      0.912
   g-formula (Cox)                           0.406      0.599      0.773
   g-formula (discrete time, 10 intervals)   0.405      0.604      0.798
   TMLE (survtmle, 10 intervals)             0.404      0.602      0.833
@@ -854,12 +852,11 @@ Method                                    $S_0(3)$   $S_1(3)$   Difference in RM
 
 The naive estimator is not merely imprecise, it is wrong by more than the effect itself: 1.711 years against a true 0.664, and it distorts both arms, putting three-year survival without treatment at 0.273 when the truth is 0.421 and survival with treatment at 0.686 when the truth is 0.586. This is confounding by indication running in the direction it usually runs in a cancer registry, where the patients who receive the full treatment protocol are the ones who were going to do better anyway.
 
-Every causal estimator removes most of that bias and none removes all of it. Weighting leaves 0.911, the Cox g-formula 0.773, the discrete-time g-formula 0.798 and parametric TMLE 0.833, so the residual bias ranges from 0.11 to 0.25 years; the Super Learner version of TMLE leaves 0.766, a bias of 0.102, the smallest of the five. The ordering is not an accident of this cohort, and §11.3 shows that it persists across 200 of them, but its size should not be over-read from one data set either. What the single cohort does show cleanly is the mechanism: all four parametric estimators are linear in age while the data are not, weighting is the most exposed because it can correct only what the propensity model contains, and the one estimator whose initial fits were allowed to choose their own functional form is the closest to the truth. An oracle TMLE whose working models are given the correct functional forms (Box 16) leaves 0.763, confirming that the residual bias in the other four is a functional-form problem and that the small gap remaining even with the correct form is the price of discretizing follow-up into ten intervals.
+Every causal estimator removes most of that bias and none removes all of it. Weighting leaves 0.912, the Cox g-formula 0.773, the discrete-time g-formula 0.798 and parametric TMLE 0.833, so the residual bias ranges from 0.11 to 0.25 years; the Super Learner version of TMLE leaves 0.766, a bias of 0.102, the smallest of the five. The ordering is not an accident of this cohort, and §11.3 shows that it persists across 200 of them, but its size should not be over-read from one data set either. What the single cohort does show cleanly is the mechanism: all four parametric estimators are linear in age while the data are not, weighting is the most exposed because it can correct only what the propensity model contains, and the one estimator whose initial fits were allowed to choose their own functional form is the closest to the truth. An oracle TMLE whose working models are given the correct functional forms (Box 16) leaves 0.763, confirming that the residual bias in the other four is a functional-form problem and that the small gap remaining even with the correct form is the price of discretizing follow-up into ten intervals.
 
 It is worth noting what the diagnostics did and did not reveal. Covariate balance after weighting was excellent (Output 4), the weights were moderate and the effective sample size acceptable (Output 3), and the Cox and discrete-time g-formulas agreed with each other to within 0.03 years (Outputs 7 and 9). An analyst with only these numbers would have concluded that the analysis was sound and reported something close to 0.8 years. Agreement between estimators that share a misspecified functional form is not evidence that the form is right, which is the practical argument for including a data-adaptive estimator in the set rather than a third parametric one.
 
-Replication across 200 cohorts
-------------------------------
+## Replication across 200 cohorts
 
 A single cohort cannot separate bias from sampling variability, so we repeated the whole analysis in 200 independent cohorts of 2,000 patients (seeds 1001 to 1200), regenerating the data and refitting every model each time. Box 18 is the driver; the function `analyse_cohort()` repeats Boxes 2--12 on a new cohort and returns the six estimates, and the replicates are independent, so they are run in parallel.
 
@@ -892,7 +889,7 @@ round(table5, 3)
 ```text
                            Mean  Bias    SD  RMSE  MCSE
 Naive Kaplan-Meier        1.570 0.906 0.079 0.909 0.006
-IPTW + IPCW               0.789 0.125 0.090 0.154 0.006
+IPTW + IPCW               0.790 0.126 0.089 0.155 0.006
 g-formula (Cox)           0.721 0.057 0.077 0.095 0.005
 g-formula (discrete time) 0.737 0.073 0.077 0.107 0.005
 TMLE (survtmle)           0.791 0.127 0.090 0.156 0.006
@@ -902,7 +899,7 @@ TMLE (survtmle + SL)      0.709 0.045 0.084 0.095 0.006
 Method                                    Mean estimate (years)   Bias (years)   SD across cohorts   RMSE (years)   Value in §11.2 cohort
   ----------------------------------------- ----------------------- -------------- ------------------- -------------- -----------------------
   Naive Kaplan-Meier                        1.570                   0.906          0.079               0.909          1.711
-  IPTW + IPCW                               0.789                   0.125          0.090               0.154          0.911
+  IPTW + IPCW                               0.790                   0.126          0.089               0.155          0.912
   g-formula (Cox)                           0.721                   0.057          0.077               0.095          0.773
   g-formula (discrete time, 10 intervals)   0.737                   0.073          0.077               0.107          0.798
   TMLE (survtmle, 10 intervals)             0.791                   0.127          0.090               0.156          0.833
@@ -912,7 +909,7 @@ Method                                    Mean estimate (years)   Bias (years)  
 
 The replication separates what one cohort cannot. Every estimate varies by about 0.08 years from cohort to cohort, so a difference of that size between two methods in a single data set carries no information; the biases in Table 5, by contrast, are estimated with a Monte Carlo standard error of 0.006 and are real.
 
-**The naive estimator is biased by 0.906 years, more than the effect it is estimating,** and that bias is eleven times its own cohort-to-cohort standard deviation; it does not shrink with sample size. Among the four causal estimators that use parametric nuisance models, the Cox g-formula carries the smallest bias (0.057 years); the discrete-time version carries somewhat more (0.073), consistent with the coarser $K=10$ approximation to a continuous decline. Weighting (0.125) and parametric TMLE (0.127) carry the most: the propensity model is misspecified in age, and weighting is the most sensitive of the five to the patients at the edges of the covariate space, while parametric TMLE's targeting step moves the outcome fit toward a treatment and censoring model that shares the same misspecification, so the correction does not reach the part of the bias coming from the quadratic age term.
+**The naive estimator is biased by 0.906 years, more than the effect it is estimating,** and that bias is eleven times its own cohort-to-cohort standard deviation; it does not shrink with sample size. Among the four causal estimators that use parametric nuisance models, the Cox g-formula carries the smallest bias (0.057 years); the discrete-time version carries somewhat more (0.073), consistent with the coarser $K=10$ approximation to a continuous decline. Weighting (0.126) and parametric TMLE (0.127) carry the most: the propensity model is misspecified in age, and weighting is the most sensitive of the five to the patients at the edges of the covariate space, while parametric TMLE's targeting step moves the outcome fit toward a treatment and censoring model that shares the same misspecification, so the correction does not reach the part of the bias coming from the quadratic age term.
 
 **TMLE with Super Learner carries the smallest bias of the five, 0.045 years (a mean of 0.709 against a population value of 0.664), with a Monte Carlo standard error of 0.006.** Its standard deviation across cohorts, 0.084, is close to that of the parametric g-formulas (0.077), so the flexibility costs little in precision here, and it ties the Cox g-formula for the smallest root mean squared error of the five (0.095). The coverage of its influence-curve confidence interval for the five-year survival difference is 95.5%, against 87% for the same estimator with parametric nuisance models: the parametric version is not merely biased, it is confidently biased, and its intervals miss the truth almost three times as often as they should. That is the practical case for the ensemble. It is not that machine learning is more causal, but that with seven covariates nobody knows the functional form, and a confidence interval computed from a misspecified nuisance model is narrower than it deserves to be. The improvement over the parametric estimators is therefore real but modest, not the near-elimination of bias that a single, more flexible nuisance library might promise. The oracle TMLE of §11.2, handed the correct functional forms outright, still leaves a bias of about 0.1 years in this cohort --- the floor set by discretizing follow-up into ten intervals, which no amount of nuisance flexibility can lower. That figure is read off the single realized cohort, so it pins down the order of magnitude rather than an exact value, but the lesson is clear: once the functional form is right, what remains is a design choice (the number of intervals), not a failure of the estimator.
 
@@ -922,17 +919,15 @@ Two cautions keep the result in proportion. The ranking is a property of this da
 
 ![Results of the replication study of 200 cohorts. A: the mean estimated survival curve of each method, treated (solid) and untreated (dashed), against the true curves in black, one panel per method; averaging over cohorts removes sampling noise and leaves the bias. The naive panel separates far too much in both arms; the causal estimators track the truth closely, with TMLE and Super Learner closest of all. B: the sampling distribution of the difference in restricted mean survival time, one point per cohort, with the box, the mean (diamond) and the population value of 0.664 years (dashed line).](figures/fig2_estimates.png){#fig-2}
 
-Reproducibility and software
-----------------------------
+## Reproducibility and software
 
-All code is in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>: `causal_survival_tutorial.R` runs top to bottom and reproduces every R output box and Table 4. It executes Boxes 1--17 in order --- the estimator boxes 1--15, the oracle TMLE of Box 16 (the companion to the Super Learner TMLE of Box 12, reported in §11.2 because it is only interpretable against the known truth), and the truth and Table 4 of Box 17 --- and ends with the bootstrap confidence interval of Box 20. `replicate_simulation.R` is Box 18, the 200-cohort replication behind Table 5, kept in its own script because it reruns the whole analysis 200 times; `figures.R` is Box 19 and draws Figures 1 and 2. The Python appendix, `causal_survival_tutorial.py`, is numbered independently as Boxes B1--B7 and mirrors the main estimators. The R code uses `survival` [@therneau_survival], `survtmle` [@benkeser_survtmle], `SuperLearner` and `grf` in R [@rcoreteam]. The Python script uses `lifelines`, `statsmodels` and `scikit-learn`. It implements the weighted Kaplan-Meier estimator explicitly, because `lifelines` does not accept time-dependent weights, and TMLE from first principles. Python and R generate different random numbers from the same seed, so the Python cohort differs from the R cohort; its estimates are compared with its own true values.
+All code is in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>: `causal_survival_tutorial.R` runs top to bottom and reproduces every R output box and Table 4. It executes Boxes 1--17 in order --- the estimator boxes 1--15, the oracle TMLE of Box 16 (the companion to the Super Learner TMLE of Box 12, reported in §11.2 because it is only interpretable against the known truth), and the truth and Table 4 of Box 17 --- and ends with the bootstrap confidence interval of Box 20. `replicate_simulation.R` is Box 18, the 200-cohort replication behind Table 5, kept in its own script because it reruns the whole analysis 200 times; `figures.R` is Box 19 and draws Figures 1 and 2. The Python appendix, `causal_survival_tutorial.py`, is numbered independently as Boxes B.1--B.7 and mirrors the main estimators. The R code uses `survival` [@therneau_survival], `survtmle` [@benkeser_survtmle], `SuperLearner` and `grf` in R [@rcoreteam]. The Python script uses `lifelines`, `statsmodels` and `scikit-learn`. It implements the weighted Kaplan-Meier estimator explicitly, because `lifelines` does not accept time-dependent weights, and TMLE from first principles. Python and R generate different random numbers from the same seed, so the Python cohort differs from the R cohort; its estimates are compared with its own true values.
 
 `survtmle` is no longer distributed on CRAN and is installed from its development repository (version 1.1.3.9000, used here with `method = "hazard"`). Two practical notes. Its `timepoints()` helper, which is the documented way to turn one fit into a whole curve, fails on R 4.2 and later because it identifies a fitted nuisance model by comparing its class with a single string and the class of a fitted `glm` has length two; Box 11 therefore passes the stored models back to `survtmle` directly, which performs the same computation. And the package prints formula deprecation warnings that do not affect the fit. Other implementations are available: the `surv.TMLE` function of Talbot and colleagues, which estimates counterfactual survival curves and a marginal structural model for the hazard with Super Learner [@talbot2025guidelines], and the `ltmle` package [@lendle2017ltmle] for time-varying treatments.
 
 The replication study regenerates the cohort and refits every model, which is the only honest way to separate bias from sampling variability, and it is the step most often omitted in methodological comparisons. Two choices make it cheap enough to run routinely. The first is the re-use of the fitted nuisance models across time points described above: a whole targeted survival curve costs one set of model fits plus ten targeting steps, rather than ten sets of model fits. The second is that the replicates are independent, so they are run in parallel with `mclapply`. One cohort takes about 31 seconds on one core, of which about seven are the Super Learner fits, so the 200 cohorts of Table 5 take about 26 minutes on four cores and about 13 on eight; the run reported here took 34 minutes on three. Discretizing follow-up into ten six-month intervals rather than forty six-week ones is the single largest saving, and Output 8 and Table 4 together show what it costs: every interval still contains events, and the discrete-time g-formula stays within 0.03 years of its continuous-time counterpart.
 
-Reporting checklist
-===================
+# Reporting checklist
 
 The items in Table 6 are the minimum needed for a reader to judge whether a causal claim about a time-to-event outcome is supported. They are phrased so that each can be answered with a sentence and a table.
 
@@ -956,8 +951,7 @@ Item                  What to report
 
 Two failure modes are common enough to name. The first is reporting a hazard ratio as if it were a risk ratio, which invites the reader to interpret a conditional, non-collapsible quantity as an absolute difference. The second is choosing the estimator after seeing which one produces the most favorable estimate; the defense is to prespecify the primary estimator and report the others as sensitivity analyses, which is only credible if the prespecification is documented.
 
-Discussion
-==========
+# Discussion
 
 The central argument of this tutorial is that **the causal content of an analysis of event-time data comes from the design and the estimand, not from the estimator.** Three consequences follow for applied work.
 
@@ -973,9 +967,7 @@ Several extensions are natural and are supported by existing software: multistat
 
 **For the applied statistician, the shortest summary is this: specify the target trial, define the estimand and its horizon, adjust for confounding and censoring with a method whose assumptions you can defend, report at least two estimators with their diagnostics, and express the result on an absolute scale. The rest is detail, and the detail is in the code.**
 
-Complete reproducible R script
-==============================
-
+# Complete reproducible R script {.unnumbered}
 Boxes 1--17 and Box 20 in the text form one program: run in order in a single R session they reproduce every R output box, Table 4 and the bootstrap interval. Box 18, the replication study, and Box 19, the figures, are separate scripts, because the first runs the whole analysis 200 times and the second needs its output. All three are in https://github.com/migariane/causal-inference-survival-tutorial-code. Box 19 draws the causal diagram of Figure 1 and both panels of Figure 2.
 
 **Box 19. Figures 1 and 2**
@@ -1114,17 +1106,15 @@ c(lo = round(quantile(dRMST_boot, 0.025), 3),
 
 The bootstrap gives a median RMST difference of 0.776 years (200 resamples, each refitting the whole estimator including the Super Learner step; 31.6 minutes on seven cores, no resample failed to converge), with a 95% confidence interval of 0.627 to 0.930. The interval is wide relative to the point estimate because it propagates the uncertainty of the Super Learner fit itself, including fold-to-fold variability in which learner wins the ensemble, rather than treating the nuisance fit as fixed, as an influence-curve standard error would.
 
-Python implementation
-=====================
+# Python implementation {.unnumbered}
+This appendix repeats the main R estimators in Python, one step per box, for readers whose collaborators do not use R. Boxes B.1--B.7 run in order in one Python session and take about nine seconds in total; together they are the script `causal_survival_tutorial.py` in https://github.com/migariane/causal-inference-survival-tutorial-code. Python and R draw different random numbers from the same seed, so this cohort differs from the R cohort, and its estimates are compared with its own true values (Output B.7). The three estimators shown are the weighted Kaplan-Meier, the discrete-time g-formula and TMLE; the last is written out from first principles, once with logistic nuisance models and once with cross-fitted gradient boosting, because Python has no direct equivalent of `survtmle`.
 
-This appendix repeats the main R estimators in Python, one step per box, for readers whose collaborators do not use R. Boxes B1--B7 run in order in one Python session and take about nine seconds in total; together they are the script `causal_survival_tutorial.py` in https://github.com/migariane/causal-inference-survival-tutorial-code. Python and R draw different random numbers from the same seed, so this cohort differs from the R cohort, and its estimates are compared with its own true values (Output B7). The three estimators shown are the weighted Kaplan-Meier, the discrete-time g-formula and TMLE; the last is written out from first principles, once with logistic nuisance models and once with cross-fitted gradient boosting, because Python has no direct equivalent of `survtmle`.
+Box B.1 loads the libraries and simulates the cohort with the data-generating process of §11.1.
 
-Box B1 loads the libraries and simulates the cohort with the data-generating process of §11.1.
-
-**Box B1. Libraries and the simulated cohort**
+**Box B.1. Libraries and the simulated cohort**
 
 ```{python}
-#| label: box-B1
+#| label: box-B.1
 #| eval: true
 import numpy as np
 import pandas as pd
@@ -1194,8 +1184,8 @@ def sim_data(n=2000, seed=2026):
         "comorb": comorb, "emerg": emerg, "screen": screen, "A": A,
         "time": np.minimum(np.minimum(Tobs, C), tau),     # observed follow-up
         "event": ((Tobs <= C) & (Tobs <= tau)).astype(int),   # 1 = death seen
-        "cens_time": np.minimum(C, tau),
-        "cens_event": (C < np.minimum(Tobs, tau)).astype(int),
+        "cens_time": np.minimum(np.minimum(C, Tobs), tau),   # follow-up time for the censoring model
+        "cens_event": (C < np.minimum(Tobs, tau)).astype(int),   # 1 = lost to follow-up before death and tau
         "lam0": lam0, "lam1": lam1,
     })
 
@@ -1207,14 +1197,14 @@ print(pd.crosstab(pd.Series(d["A"].values, name="treated"),
                   pd.Series(outcome, name="outcome")))
 ```
 
-The Python cohort is not the R cohort: 1,185 of the 2,000 patients receive guideline-concordant treatment and 1,072 die within five years, against 1,214 and 1,096 in R. The comparison that matters is with its own truth, in Output B7.
+The Python cohort is not the R cohort: 1,185 of the 2,000 patients receive guideline-concordant treatment and 1,072 die within five years, against 1,214 and 1,096 in R. The comparison that matters is with its own truth, in Output B.7.
 
-Box B2 defines the Kaplan-Meier, RMST and step-value helpers and computes the naive comparison. The crude contrast overstates the benefit here as it does in R, by 1.522 years against a true 0.664.
+Box B.2 defines the Kaplan-Meier, RMST and step-value helpers and computes the naive comparison. The crude contrast overstates the benefit here as it does in R, by 1.522 years against a true 0.664.
 
-**Box B2. Helper functions and the naive comparison**
+**Box B.2. Helper functions and the naive comparison**
 
 ```{python}
-#| label: box-B2
+#| label: box-B.2
 #| eval: true
 def km(time, event):
     """Kaplan-Meier curve computed by hand, returned as a dict of arrays."""
@@ -1262,12 +1252,12 @@ show({"S0_3": s_at(naive0, 3), "S1_3": s_at(naive1, 3),
       "dRMST": rmst(naive1) - rmst(naive0)})
 ```
 
-Box B3 repeats Boxes 3--6: stabilized treatment weights truncated at the 99th percentile, a Cox model for censoring, and a weighted product-limit estimator written out by hand, because `lifelines` does not accept a different weight at each time point.
+Box B.3 repeats Boxes 3--6: stabilized treatment weights truncated at the 99th percentile, a Cox model for censoring, and a weighted product-limit estimator written out by hand, because `lifelines` does not accept a different weight at each time point.
 
-**Box B3. Treatment and censoring weights (IPTW + IPCW)**
+**Box B.3. Treatment and censoring weights (IPTW + IPCW)**
 
 ```{python}
-#| label: box-B3
+#| label: box-B.3
 #| eval: true
 ps_fit = smf.glm("A ~ " + " + ".join(W), data=d,
                  family=sm.families.Binomial()).fit()
@@ -1316,14 +1306,14 @@ show({"S0_3": s_at(iptw0, 3), "S1_3": s_at(iptw1, 3),
       "dRMST": rmst(iptw1) - rmst(iptw0)})
 ```
 
-Weighting moves the estimate from 1.522 to 0.684 years, close to the true 0.664 in this cohort. The weighted estimator happens to do better here than in the R cohort, which is a reminder that a single data set ranks estimators only to within their sampling variability (§11.3).
+Weighting moves the estimate from 1.522 to 0.687 years, close to the true 0.664 in this cohort. The weighted estimator happens to do better here than in the R cohort, which is a reminder that a single data set ranks estimators only to within their sampling variability (§11.3).
 
-Box B4 repeats Boxes 8--9: person-interval data with ten six-month intervals and the pooled logistic hazard, chained and averaged over the observed covariates.
+Box B.4 repeats Boxes 8--9: person-interval data with ten six-month intervals and the pooled logistic hazard, chained and averaged over the observed covariates.
 
-**Box B4. Discrete-time g-formula**
+**Box B.4. Discrete-time g-formula**
 
 ```{python}
-#| label: box-B4
+#| label: box-B.4
 #| eval: true
 K = 10                                   # number of follow-up intervals
 width = tau / K                          # each interval is half a year
@@ -1373,12 +1363,12 @@ show({"S0_3": s_at(gf0, 3), "S1_3": s_at(gf1, 3),
 
 The discrete-time g-formula gives 0.668 years.
 
-Box B5 implements TMLE for the RMST from first principles. The target is the area under the step survival curve, so the clever covariate for interval $m$ combines the inverse propensity score, the inverse probability of still being uncensored, and the restricted survival still to come; the two arms have disjoint support, so one two-column fluctuation solves both score equations at once. The mean of the influence curve, which should be zero if the targeting has converged, is printed as a check. The nuisance models are passed in as plain arrays, which is what lets Box B6 swap them for machine-learning fits.
+Box B.5 implements TMLE for the RMST from first principles. The target is the area under the step survival curve, so the clever covariate for interval $m$ combines the inverse propensity score, the inverse probability of still being uncensored, and the restricted survival still to come; the two arms have disjoint support, so one two-column fluctuation solves both score equations at once. The mean of the influence curve, which should be zero if the targeting has converged, is printed as a check. The nuisance models are passed in as plain arrays, which is what lets Box B.6 swap them for machine-learning fits.
 
-**Box B5. TMLE for the RMST**
+**Box B.5. TMLE for the RMST**
 
 ```{python}
-#| label: box-B5
+#| label: box-B.5
 #| eval: true
 # The three nuisance models are the event hazard, the censoring hazard and the
 # propensity score.  They are returned as plain arrays so that the targeting
@@ -1512,12 +1502,12 @@ print("mean influence curve = %.2e" % tmle_glm["ic_mean"])
 
 The RMST difference is 0.736 years with a standard error of 0.123 and a 95% confidence interval from 0.494 to 0.978. The mean of the influence curve is of the order of $10^{-15}$, so the fluctuation has solved its estimating equation to machine precision; a value far from zero would mean that the targeting loop had stopped early.
 
-Box B6 replaces the three logistic nuisance models with gradient boosting, cross-fitted over five folds of patients so that no patient's prediction comes from a model trained on that patient (§6.5). Folds are formed over patients rather than over person-intervals, because rows belonging to the same patient must not fall on both sides of the split.
+Box B.6 replaces the three logistic nuisance models with gradient boosting, cross-fitted over five folds of patients so that no patient's prediction comes from a model trained on that patient (§6.5). Folds are formed over patients rather than over person-intervals, because rows belonging to the same patient must not fall on both sides of the split.
 
-**Box B6. TMLE with cross-fitted gradient boosting**
+**Box B.6. TMLE with cross-fitted gradient boosting**
 
 ```{python}
-#| label: box-B6
+#| label: box-B.6
 #| eval: true
 def new_booster():
     """A small gradient boosting classifier, the same settings everywhere."""
@@ -1579,12 +1569,12 @@ print("95%% CI = (%.3f, %.3f)" % (tmle_ml["lo"], tmle_ml["hi"]))
 
 The boosted version gives 0.653 years, closer to the truth (0.665) than the logistic one (0.736), but its confidence interval is twice as wide: 0.175 to 1.131, against 0.494 to 0.978. That is the behaviour §6.5 warns about. Tree ensembles are adaptive enough that the influence-curve variance grows, and cross-fitting, which is what makes the interval honest, does not make it narrow. With seven covariates and 2,000 patients, the spline-based ensemble used by `survtmle` in Box 12 is the better trade: it removed the bias without paying for it in precision.
 
-Box B7 collects the estimates and the true values for the Python cohort.
+Box B.7 collects the estimates and the true values for the Python cohort.
 
-**Box B7. True values and summary table for the Python cohort**
+**Box B.7. True values and summary table for the Python cohort**
 
 ```{python}
-#| label: box-B7
+#| label: box-B.7
 #| eval: true
 # The data-generating process is known, so the truth needs no estimation.
 # S_a(t) = E[exp(-lambda_a t^shape)] and the restricted mean has a closed form

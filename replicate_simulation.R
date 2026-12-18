@@ -37,6 +37,7 @@ SL.lib <- c("SL.mean", "SL.glm", "SL.earth")
 ## outcomes T0/T1" trick, the quadratic age/comorbidity structure in
 ## treatment assignment, etc. It is copied here rather than sourced from the
 ## other file so that this script can run completely on its own.)
+
 sim_data <- function(n = 2000, seed = 2026) {
   set.seed(seed)
   age    <- round(pmin(pmax(rnorm(n, 68, 11), 40), 90))
@@ -61,11 +62,12 @@ sim_data <- function(n = 2000, seed = 2026) {
   C <- rexp(n, rate = 0.07 * exp(0.20 * depc + 0.15 * agec))
   data.frame(age, sex, dep, stage, comorb, emerg, screen, A,
              time = pmin(Tobs, C, tau), event = as.integer(Tobs <= C & Tobs <= tau),
-             cens_time = pmin(C, tau), cens_event = as.integer(C < pmin(Tobs, tau)),
+             cens_time = pmin(C, Tobs, tau), cens_event = as.integer(C < pmin(Tobs, tau)),
              lam0 = lam0, lam1 = lam1)
 }
 
 ## --- Helpers, as in Box 2 ----------------------------------------------------
+
 km <- function(time, event) {
   f <- survfit(Surv(time, event) ~ 1); list(time = c(0, f$time), surv = c(1, f$surv))
 }
@@ -86,6 +88,7 @@ S_at <- function(x, t) approx(x$time, x$surv, xout = t, method = "constant", rul
 ## estimators on it, and return a short summary (not the whole fitted models
 ## -- keeping only what Table 5 and Figure 2 need is what makes it feasible
 ## to call this function 200 times and keep every result in memory).
+
 analyse_cohort <- function(seed) {
   d <- sim_data(seed = seed); n <- nrow(d)
 
@@ -169,7 +172,7 @@ analyse_cohort <- function(seed) {
   tmle    <- tmle_curve(f_glm, sl = FALSE)
   tmle_sl <- tmle_curve(f_sl,  sl = TRUE)
 
-  ## --- Collect: RMST difference, survival at 3 years, curves on the grid ----
+  ## Collect: RMST difference, survival at 3 years, curves on the grid ----
   all <- list("Naive Kaplan-Meier" = naive, "IPTW + IPCW" = iptw,
               "g-formula (Cox)" = gcox, "g-formula (discrete time)" = gdt,
               "TMLE (survtmle)" = tmle, "TMLE (survtmle + SL)" = tmle_sl)
@@ -211,12 +214,12 @@ analyse_cohort <- function(seed) {
        se5   = c(glm = se_diff(f_glm), sl = se_diff(f_sl)))
 }
 
-## --- The truth, in closed form (Box 17) --------------------------------------
+## The truth, in closed form (Box 17) 
 S_true    <- function(lam, t) mean(exp(-lam * t^shape))
 rmst_true <- function(lam) mean(lam^(-1 / shape) * gamma(1 + 1 / shape) *
                                  pgamma(lam * tau^shape, shape = 1 / shape))
 
-## --- Run the replicates in parallel ------------------------------------------
+## Run the replicates in parallel 
 ## Each of the B = 200 calls to analyse_cohort() is completely independent of
 ## every other (different seed, fresh data, fresh model fits), which is
 ## exactly the condition that makes a problem "embarrassingly parallel":
@@ -225,6 +228,7 @@ rmst_true <- function(lam) mean(lam^(-1 / shape) * gamma(1 + 1 / shape) *
 ## equivalent of mclapply; see ?parallel::makeCluster for a cross-platform
 ## alternative). This is the main thing that makes 200 replicates, each
 ## costing ~31 seconds of model-fitting, finish in minutes rather than hours.
+
 B      <- 200
 seeds  <- 1000 + seq_len(B)                      # a distinct, reproducible seed per
                                                  # replicate -- re-running this script
@@ -239,7 +243,7 @@ ok  <- !sapply(res, inherits, "try-error"); res <- res[ok]   # drop any replicat
                                                  # than letting one bad seed crash the
                                                  # whole 200-cohort summary
 
-## --- Table 5 -----------------------------------------------------------------
+## Table 5 
 ## This is the heart of a Monte Carlo simulation study -- turning 200
 ## per-cohort estimates per method into the standard performance summary:
 ##   Mean  -- the average estimate across replicates, for each method
@@ -263,6 +267,7 @@ ok  <- !sapply(res, inherits, "try-error"); res <- res[ok]   # drop any replicat
 ##            without it, you cannot tell "Method A is less biased than
 ##            Method B" from "these two Bias numbers are both consistent
 ##            with the same noisy estimate."
+
 pop   <- sim_data(n = 4e5, seed = 99)            # population value of the estimand
 truth <- rmst_true(pop$lam1) - rmst_true(pop$lam0)
 est   <- t(sapply(res, `[[`, "dRMST"))           # replicates x methods
@@ -274,7 +279,7 @@ table5 <- data.frame(Mean = colMeans(est),
 cat("\nPopulation RMST difference:", round(truth, 4), "years\n")
 print(round(table5, 3))
 
-## --- Coverage of the 95% CI for the 5-year survival difference ---------------
+## Coverage of the 95% CI for the 5-year survival difference 
 ## "Coverage" is the fraction of replicates whose 95% confidence interval
 ## (estimate +/- 1.96 x SE) actually contains the TRUE value. For a
 ## correctly calibrated 95% interval, this should be close to 0.95 across
@@ -283,6 +288,7 @@ print(round(table5, 3))
 ## are too small -- it is not just biased, it is CONFIDENTLY biased, which
 ## is a more serious practical problem than bias alone (a reader trusts a
 ## narrow interval more, not less).
+
 d5   <- t(sapply(res, `[[`, "d5")); se5 <- t(sapply(res, `[[`, "se5"))
 tru5 <- S_true(pop$lam1, 5) - S_true(pop$lam0, 5)
 cover <- colMeans(abs(d5 - tru5) <= 1.96 * se5)

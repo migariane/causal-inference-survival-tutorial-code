@@ -135,12 +135,12 @@ def main():
 
     # Outputs are attached to the preceding code box (routputcaption is set first).
     out_pat = re.compile(
-        r"\\routputcaption\{\}\{([^}]*)\}\s*\\begin\{routputref\}\[label=\{out:(\d+[a-z]?|B\d+)\}\]\n"
-        r"(.*?)\n\\end\{routputref\}", re.S)
+        r"\\routputcaption\{\}\{([^}]*)\}\s*\\begin\{routputrefB?\}\[label=\{out:(\d+[a-z]?|B\.?\d+)\}\]\n"
+        r"(.*?)\n\\end\{routputrefB?\}", re.S)
     out_text = {m.group(2): (m.group(1), m.group(3)) for m in out_pat.finditer(body)}
 
     code_pat = re.compile(
-        r"\\begin\{(rcode|pycode)\}\[label=\{box:(\d+[a-z]?|B\d+)\}\]\{([^}]*)\}\n(.*?)\n\\end\{\1\}",
+        r"\\begin\{(rcode|pycode)\}\[label=\{box:(\d+[a-z]?|B\.?\d+)\}\]\{([^}]*)\}\n(.*?)\n\\end\{\1\}",
         re.S)
     # Replace each code box with a placeholder; the matching output block is
     # removed from the flow and used only if the box is not executed.
@@ -148,7 +148,7 @@ def main():
     pos = 0
     token_pat = re.compile(
         r"\\begin\{(?:rcode|pycode)\}.*?\\end\{(?:rcode|pycode)\}"
-        r"|\\routputcaption\{\}\{[^}]*\}\s*\\begin\{routputref\}.*?\\end\{routputref\}"
+        r"|\\routputcaption\{\}\{[^}]*\}\s*\\begin\{routputrefB?\}.*?\\end\{routputrefB?\}"
         r"|\\begin\{figure\*?\}.*?\\end\{figure\*?\}"
         r"|\\begin\{table\*?\}.*?\\end\{table\*?\}", re.S)
     figure_count = 0
