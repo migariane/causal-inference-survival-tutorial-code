@@ -169,7 +169,7 @@ def rmst_trap(curve):
     Why two different integration rules? rmst() above is EXACT for a real
     step function (survival is constant between two actual event times, so
     the left-hand value times the width IS the exact area). The curves from
-    Boxes 22-24 are different: they only report survival at K = 10
+    Boxes B.4-B.6 are different: they only report survival at K = 10
     pre-specified grid points, as an APPROXIMATION to an underlying
     continuous decline that is actually falling throughout each interval,
     not held flat until the end of it. Treating that approximation as if it

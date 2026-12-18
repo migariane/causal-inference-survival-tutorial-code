@@ -382,7 +382,7 @@ long <- do.call(rbind, lapply(seq_len(K), function(m) {
 }))
 c(rows = nrow(long), events = sum(long$y_event), censorings = sum(long$y_cens),
   empty_intervals = sum(tapply(long$y_event, long$m, sum) == 0))
-# minimum events and censorings in any one interval, cited in Section 6.5 of the
+# minimum events and censorings in any one interval, cited in Section 6.4 of the
 # manuscript -- a sanity check that no interval is so sparse that its
 # hazard estimate is unstable.
 c(min_events = min(tapply(long$y_event, long$m, sum)),
