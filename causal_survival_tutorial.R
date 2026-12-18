@@ -1,10 +1,10 @@
 ## =============================================================================
-##  Causal inference for time-to-event outcomes -- tutorial code (Boxes 1-16)
+##  Causal inference for time-to-event outcomes -- tutorial code (Boxes 1-17 and 20)
 ##  Miguel Angel Luque-Fernandez, University of Granada
 ##
 ##  Run this file from top to bottom in one R session.  It reproduces every R
-##  output box and Table 4 of the article.  Box 17 (the replication study
-##  behind Table 5) is the script replicate_simulation.R, and Box 18 (the
+##  output box and Table 4 of the article.  Box 18 (the replication study
+##  behind Table 5) is the script replicate_simulation.R, and Box 19 (the
 ##  figures) is figures.R; run them in that order afterwards.
 ##
 ##  WHO THIS FILE IS FOR
@@ -80,7 +80,7 @@ sim_data <- function(n = 2000, seed = 2026) {
   # less; age enters as a curve (agec^2) and interacts with comorbidity, so
   # a main-terms-only model that an analyst would fit is close to this truth
   # but not exactly right -- that gap is what Box 12's Super Learner and
-  # Box 12b's "oracle" model are designed to probe.
+  # Box 16's "oracle" model are designed to probe.
   lpA <- 1.10 - 0.60 * agec - 0.35 * agec^2 - 0.45 * comorb - 0.25 * depc -
          0.85 * emerg + 0.40 * screen - 0.25 * (stage - 2.5) - 0.30 * agec * comorb
   A <- rbinom(n, 1, plogis(lpA))                  # the observed treatment
@@ -108,7 +108,7 @@ sim_data <- function(n = 2000, seed = 2026) {
              event = as.integer(Tobs <= C & Tobs <= tau),   # 1 = death observed
              cens_time  = pmin(C, tau),
              cens_event = as.integer(C < pmin(Tobs, tau)),
-             lam0 = lam0, lam1 = lam1, T0 = T0, T1 = T1)   # kept for Box 16's truth
+             lam0 = lam0, lam1 = lam1, T0 = T0, T1 = T1)   # kept for Box 17's truth
 }
 d <- sim_data()
 n <- nrow(d)
@@ -410,7 +410,7 @@ round(c(S0_5 = 1 - fit_glm$est[[1, 1]], S1_5 = 1 - fit_glm$est[[2, 1]],
 ## timepoints() would, without relying on the broken helper.
 ##
 ## tmle_curve() is written to be reusable: Box 12 calls it with sl = TRUE
-## for the Super Learner version, and Box 12b calls it with a different
+## for the Super Learner version, and Box 16 calls it with a different
 ## `data`/`adjust_vars` for the oracle model, rather than copy-pasting a
 ## near-identical function for each variant.
 tmle_curve <- function(fit, sl = FALSE, data = d, adjust_vars = d[, W]) {
@@ -547,7 +547,7 @@ evalue  <- function(rr) rr + sqrt(rr * (rr - 1))   # the E-value formula; applie
 round(c(rr_surv = rr_surv, e_surv = evalue(rr_surv),
         rr_rmst = rr_rmst, e_rmst = evalue(rr_rmst)), 3)
 
-## ------------------------------- Box 12b -------------------------------
+## ------------------------------- Box 16 -------------------------------
 ## THE ORACLE MODEL. Boxes 9-12 all use "main terms" models (age, sex, ...
 ## entered linearly), but Box 1 built in a quadratic age term and an
 ## age-by-comorbidity interaction that a main-terms model cannot capture.
@@ -560,7 +560,7 @@ round(c(rr_surv = rr_surv, e_surv = evalue(rr_surv),
 ## achieve, for comparison with the data-ADAPTIVE Super Learner of Box 12.
 ## If Box 12 (Super Learner) and this oracle land close together, that is
 ## direct evidence the Super Learner successfully discovered the right
-## functional form on its own. Its row is added to Table 4 in Box 16 below.
+## functional form on its own. Its row is added to Table 4 in Box 17 below.
 d_oracle <- d
 d_oracle$agec       <- (d_oracle$age - 68) / 10
 d_oracle$age2       <- d_oracle$agec^2                    # the quadratic term Box 1 used
@@ -584,7 +584,7 @@ oracle0 <- cur_oracle$S0; oracle1 <- cur_oracle$S1
 round(c(S0_3 = S_at(oracle0, 3), S1_3 = S_at(oracle1, 3),
         dRMST = rmst_trap(oracle1) - rmst_trap(oracle0)), 3)
 
-## ------------------------------- Box 16 -------------------------------
+## ------------------------------- Box 17 -------------------------------
 ## THE TRUTH, and Table 4. Because the data-generating process is known
 ## (Box 1), the true survival curve and the true RMST have CLOSED-FORM
 ## expressions (no simulation or estimation needed): for a Weibull hazard,
@@ -622,12 +622,12 @@ table4 <- rbind(true_rows,
                   c(S_at(x[[1]], 3), S_at(x[[2]], 3), f(x[[2]]) - f(x[[1]]))
                 })))
 colnames(table4) <- c("S0_3", "S1_3", "dRMST")
-# Append the oracle row fitted in Box 12b, then print the full Table 4.
+# Append the oracle row fitted in Box 16, then print the full Table 4.
 table4 <- rbind(table4, "TMLE (oracle, correct forms)" =
   c(S_at(oracle0, 3), S_at(oracle1, 3), rmst_trap(oracle1) - rmst_trap(oracle0)))
 round(table4, 3)
 
-## ------------------------------- Box 19 --------------------------------
+## ------------------------------- Box 20 --------------------------------
 ## BOOTSTRAP CONFIDENCE INTERVAL for the RMST difference. survtmle gives a
 ## standard error for the survival probability at one fixed time point
 ## (Box 10's SE_diff), but not for the RMST contrast directly, and deriving

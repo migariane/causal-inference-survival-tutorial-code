@@ -377,7 +377,7 @@ show({"S0_3": s_at(gf0, 3), "S1_3": s_at(gf1, 3),
 # the final estimate doubly robust and also yields a valid standard error
 # "for free" via its associated EFFICIENT INFLUENCE FUNCTION (the `infl`
 # below) -- something the g-formula and IPTW estimators above do not
-# provide without extra work (e.g. the bootstrap, Box 19 in the R code).
+# provide without extra work (e.g. the bootstrap, Box 20 in the R code).
 #
 # The three nuisance models are the event hazard, the censoring hazard and the
 # propensity score.  They are returned as plain arrays so that the targeting

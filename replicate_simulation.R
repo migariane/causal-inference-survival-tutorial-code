@@ -1,5 +1,5 @@
 ## =============================================================================
-##  Replication study (Box 17): Table 5 and the data behind Figure 2
+##  Replication study (Box 18): Table 5 and the data behind Figure 2
 ##
 ##  Each replicate draws a fresh cohort from the data-generating process of
 ##  Box 1 and refits every estimator, so the spread of the estimates across
@@ -12,7 +12,7 @@
 ##  WHY REPLICATE AT ALL?
 ##  ----------------------
 ##  causal_survival_tutorial.R runs every estimator on ONE simulated cohort
-##  (Boxes 1-16, Table 4). That tells you each estimator's result in that
+##  (Boxes 1-17, Table 4). That tells you each estimator's result in that
 ##  one sample, but not whether a difference between two estimators is a
 ##  real, systematic difference or just noise from that particular random
 ##  draw. The only way to tell bias (a systematic, repeatable error) apart
@@ -211,7 +211,7 @@ analyse_cohort <- function(seed) {
        se5   = c(glm = se_diff(f_glm), sl = se_diff(f_sl)))
 }
 
-## --- The truth, in closed form (Box 16) --------------------------------------
+## --- The truth, in closed form (Box 17) --------------------------------------
 S_true    <- function(lam, t) mean(exp(-lam * t^shape))
 rmst_true <- function(lam) mean(lam^(-1 / shape) * gamma(1 + 1 / shape) *
                                  pgamma(lam * tau^shape, shape = 1 / shape))

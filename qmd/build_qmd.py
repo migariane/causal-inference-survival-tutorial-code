@@ -23,7 +23,7 @@ OUT = HERE / "manuscript.qmd"
 
 # Boxes that are shown but not executed while rendering:
 #   17 = 200-cohort replication (about 30 minutes), 18 = figures from its output.
-NOT_RUN = {"17", "18", "19"}
+NOT_RUN = {"18", "19", "20"}
 
 
 def balanced(s, i):

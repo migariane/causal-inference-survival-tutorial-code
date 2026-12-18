@@ -200,7 +200,7 @@ All code examples assume a rectangular data frame with the following columns:
   `cens_event`   Censoring indicator (0/1)   1 if censoring occurred before the event; 0 otherwise
   -------------- --------------------------- --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-The code is organized as numbered boxes, one step of the analysis each. Every code box is followed by a numbered output box that shows exactly what the code prints; code boxes and output boxes are numbered separately. Run in order in one R session, Boxes 1--16 and Box 18 reproduce every R output box, Table 4 and Figures 1--2; Box 17 is the replication study behind Table 5 and is a separate script, because it runs the whole analysis 200 times. The same code is available as the script `causal_survival_tutorial.R` in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>, together with the Python version. Box 1 loads the packages and simulates the cohort analysed throughout; the data-generating process and the clinical scenario behind it are described in §11.1. The cohort here is built by hand so that every part of the data-generating process is visible and under the reader's control; for standard survival designs the `survsim` package offers a convenient ready-made alternative.
+The code is organized as numbered boxes, one step of the analysis each. Every code box is followed by a numbered output box that shows exactly what the code prints; code boxes and output boxes are numbered separately. Run top to bottom in one R session, Boxes 1--17 reproduce every R output box and Table 4, with the bootstrap interval of Box 20 at the end; Box 18, the 200-cohort replication behind Table 5, and Box 19, which draws Figures 1--2, are separate scripts because the replication reruns the whole analysis 200 times. The same code is available as the script `causal_survival_tutorial.R` in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>, together with the Python version. Box 1 loads the packages and simulates the cohort analysed throughout; the data-generating process and the clinical scenario behind it are described in §11.1. The cohort here is built by hand so that every part of the data-generating process is visible and under the reader's control; for standard survival designs the `survsim` package offers a convenient ready-made alternative.
 
 **Box 1. Packages and the simulated cancer cohort with seven baseline covariates**
 
@@ -584,7 +584,7 @@ round(c(S0_3 = S_at(tmle_sl0, 3), S1_3 = S_at(tmle_sl1, 3),
 
 The ensemble weights are the diagnostic to read first. For the treatment model the spline learner takes 0.70 of the weight and logistic regression only 0.30: the ensemble has detected that the probability of receiving optimal treatment is not a linear function of age, which is exactly how the data were generated. For the event and censoring hazards the weight is divided roughly equally between the linear and the spline learner, and the constant takes almost none of it for the event hazard (0.006) and little for censoring (0.136). A library whose weight concentrated on `SL.glm` would have told us that the parametric model was adequate and that Boxes 10--11 could be trusted; the weights here say the opposite.
 
-The estimate moves accordingly. The RMST difference is 0.766 years against 0.833 for parametric TMLE and a true value of 0.664, and three-year survival without treatment is 0.421, the population value to three decimals. The remaining bias of 0.102 years is the smallest of the five estimators in Table 4, and over 200 replicate cohorts (Table 5) it stays the smallest (0.045 years). Whether that residual reflects a limit of the estimation framework or only of the parametric functional forms is settled in §11.2, where an oracle TMLE given the correct forms (Box 12b) serves as a benchmark. The standard error reported here, 0.027, is for the five-year survival difference, the contrast `survtmle` targets; the RMST difference does not have a closed-form standard error from the package, so Box 19 obtains one by bootstrapping the whole estimator.
+The estimate moves accordingly. The RMST difference is 0.766 years against 0.833 for parametric TMLE and a true value of 0.664, and three-year survival without treatment is 0.421, the population value to three decimals. The remaining bias of 0.102 years is the smallest of the five estimators in Table 4, and over 200 replicate cohorts (Table 5) it stays the smallest (0.045 years). Whether that residual reflects a limit of the estimation framework or only of the parametric functional forms is settled in §11.2, where an oracle TMLE given the correct forms (Box 16) serves as a benchmark. The standard error reported here, 0.027, is for the five-year survival difference, the contrast `survtmle` targets; the RMST difference does not have a closed-form standard error from the package, so Box 20 obtains one by bootstrapping the whole estimator.
 
 The gain is real but modest, and it is worth saying why. The parametric models were wrong in a specific, limited way --- one quadratic term and one interaction --- and the estimators that ignored it were biased by about a sixth of the effect. Super Learner removes most of that bias at the cost of a longer run time and an ensemble whose behaviour must itself be diagnosed. When the parametric model is adequate the ensemble reproduces it and nothing is lost; when the covariate vector is large and its functional form unknown, which is the normal situation in registry data, there is no way to know which case one is in without fitting the ensemble.
 
@@ -772,12 +772,12 @@ P(1/1.25,\ \lambda_a\tau^{1.25})\big]$, so no simulation error enters the target
 Results
 -------
 
-Table 4 reports three-year survival in each arm and the difference in restricted mean survival time over the five-year horizon, for every estimator against the known truth. Because the truth is known here, we can also ask a question no real analysis can answer: how much of each estimator's error comes from getting the functional form of the nuisance models wrong, and how much is intrinsic to the estimation framework? Box 12b settles it with an *oracle* TMLE --- the same discrete-time `survtmle` estimator as Box 12, but with the treatment and outcome models given the exact functional forms used to generate the data (the quadratic age term, the age-by-comorbidity interaction, and the stage-by-treatment interaction). It is a benchmark rather than a usable estimator, because in practice the functional form is never known; reading the other estimators against it separates functional-form bias from framework bias, and shows how much of the Super Learner's advantage is genuinely about flexibility rather than about targeting. Box 16 computes the truth in closed form and assembles the table.
+Table 4 reports three-year survival in each arm and the difference in restricted mean survival time over the five-year horizon, for every estimator against the known truth. Because the truth is known here, we can also ask a question no real analysis can answer: how much of each estimator's error comes from getting the functional form of the nuisance models wrong, and how much is intrinsic to the estimation framework? Box 16 settles it with an *oracle* TMLE --- the same discrete-time `survtmle` estimator as Box 12, but with the treatment and outcome models given the exact functional forms used to generate the data (the quadratic age term, the age-by-comorbidity interaction, and the stage-by-treatment interaction). It is a benchmark rather than a usable estimator, because in practice the functional form is never known; reading the other estimators against it separates functional-form bias from framework bias, and shows how much of the Super Learner's advantage is genuinely about flexibility rather than about targeting. Box 17 computes the truth in closed form and assembles the table.
 
-**Box 12b. Oracle: parametric TMLE with correct functional forms**
+**Box 16. Oracle: parametric TMLE with correct functional forms**
 
 ```{r}
-#| label: box-12b
+#| label: box-16
 #| eval: true
 # A parametric TMLE whose working models include the exact functional forms
 # used to generate the data, as an upper bound on what a correctly specified
@@ -801,10 +801,10 @@ round(c(S0_3 = S_at(oracle0, 3), S1_3 = S_at(oracle1, 3),
         dRMST = rmst_trap(oracle1) - rmst_trap(oracle0)), 3)
 ```
 
-**Box 16. True values and Table 4**
+**Box 17. True values and Table 4**
 
 ```{r}
-#| label: box-16
+#| label: box-17
 #| eval: true
 # The data-generating process is known, so the truth needs no estimation:
 # S(t) = exp(-lambda t^shape), and the restricted mean has a closed form.
@@ -832,7 +832,7 @@ table4 <- rbind(true_rows,
                   c(S_at(x[[1]], 3), S_at(x[[2]], 3), f(x[[2]]) - f(x[[1]]))
                 })))
 colnames(table4) <- c("S0_3", "S1_3", "dRMST")
-# Box 12b's oracle row is appended after it is fitted.
+# Box 16's oracle row is appended after it is fitted.
 table4 <- rbind(table4, "TMLE (oracle, correct forms)" =
   c(S_at(oracle0, 3), S_at(oracle1, 3), rmst_trap(oracle1) - rmst_trap(oracle0)))
 round(table4, 3)
@@ -854,23 +854,23 @@ Method                                    $S_0(3)$   $S_1(3)$   Difference in RM
 
 The naive estimator is not merely imprecise, it is wrong by more than the effect itself: 1.711 years against a true 0.664, and it distorts both arms, putting three-year survival without treatment at 0.273 when the truth is 0.421 and survival with treatment at 0.686 when the truth is 0.586. This is confounding by indication running in the direction it usually runs in a cancer registry, where the patients who receive the full treatment protocol are the ones who were going to do better anyway.
 
-Every causal estimator removes most of that bias and none removes all of it. Weighting leaves 0.911, the Cox g-formula 0.773, the discrete-time g-formula 0.798 and parametric TMLE 0.833, so the residual bias ranges from 0.11 to 0.25 years; the Super Learner version of TMLE leaves 0.766, a bias of 0.102, the smallest of the five. The ordering is not an accident of this cohort, and §11.3 shows that it persists across 200 of them, but its size should not be over-read from one data set either. What the single cohort does show cleanly is the mechanism: all four parametric estimators are linear in age while the data are not, weighting is the most exposed because it can correct only what the propensity model contains, and the one estimator whose initial fits were allowed to choose their own functional form is the closest to the truth. An oracle TMLE whose working models are given the correct functional forms (Box 12b) leaves 0.763, confirming that the residual bias in the other four is a functional-form problem and that the small gap remaining even with the correct form is the price of discretizing follow-up into ten intervals.
+Every causal estimator removes most of that bias and none removes all of it. Weighting leaves 0.911, the Cox g-formula 0.773, the discrete-time g-formula 0.798 and parametric TMLE 0.833, so the residual bias ranges from 0.11 to 0.25 years; the Super Learner version of TMLE leaves 0.766, a bias of 0.102, the smallest of the five. The ordering is not an accident of this cohort, and §11.3 shows that it persists across 200 of them, but its size should not be over-read from one data set either. What the single cohort does show cleanly is the mechanism: all four parametric estimators are linear in age while the data are not, weighting is the most exposed because it can correct only what the propensity model contains, and the one estimator whose initial fits were allowed to choose their own functional form is the closest to the truth. An oracle TMLE whose working models are given the correct functional forms (Box 16) leaves 0.763, confirming that the residual bias in the other four is a functional-form problem and that the small gap remaining even with the correct form is the price of discretizing follow-up into ten intervals.
 
 It is worth noting what the diagnostics did and did not reveal. Covariate balance after weighting was excellent (Output 4), the weights were moderate and the effective sample size acceptable (Output 3), and the Cox and discrete-time g-formulas agreed with each other to within 0.03 years (Outputs 7 and 9). An analyst with only these numbers would have concluded that the analysis was sound and reported something close to 0.8 years. Agreement between estimators that share a misspecified functional form is not evidence that the form is right, which is the practical argument for including a data-adaptive estimator in the set rather than a third parametric one.
 
 Replication across 200 cohorts
 ------------------------------
 
-A single cohort cannot separate bias from sampling variability, so we repeated the whole analysis in 200 independent cohorts of 2,000 patients (seeds 1001 to 1200), regenerating the data and refitting every model each time. Box 17 is the driver; the function `analyse_cohort()` repeats Boxes 2--12 on a new cohort and returns the six estimates, and the replicates are independent, so they are run in parallel.
+A single cohort cannot separate bias from sampling variability, so we repeated the whole analysis in 200 independent cohorts of 2,000 patients (seeds 1001 to 1200), regenerating the data and refitting every model each time. Box 18 is the driver; the function `analyse_cohort()` repeats Boxes 2--12 on a new cohort and returns the six estimates, and the replicates are independent, so they are run in parallel.
 
-**Box 17. Replication study (Table 5)**
+**Box 18. Replication study (Table 5)**
 
 ```{r}
-#| label: box-17
+#| label: box-18
 #| eval: false
 # analyse_cohort(seed) draws a cohort with sim_data(seed = seed) and returns the
 # six estimates of Boxes 2-12; the full listing is replicate_simulation.R, which
-# also saves sim_results.rds for use by Box 18 (figures).
+# also saves sim_results.rds for use by Box 19 (figures).
 B      <- 200
 seeds  <- 1000 + seq_len(B)
 ncores <- max(1L, parallel::detectCores() - 1L)  # mclapply forks: Linux and macOS
@@ -887,7 +887,7 @@ table5 <- data.frame(Mean = colMeans(est),
 round(table5, 3)
 ```
 
-**Output 17. Bias and variability over 200 cohorts (Table 5)**
+**Output 18. Bias and variability over 200 cohorts (Table 5)**
 
 ```text
                            Mean  Bias    SD  RMSE  MCSE
@@ -925,7 +925,7 @@ Two cautions keep the result in proportion. The ranking is a property of this da
 Reproducibility and software
 ----------------------------
 
-All code is in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>: `causal_survival_tutorial.R` runs top to bottom and reproduces every R output box and Table 4. It executes Boxes 1--16 in sequence, the competing-risks analysis of Box 13, and the bootstrap confidence interval of Box 19 at the end. The one box out of numerical order is Box 12b, the oracle companion to the Super Learner TMLE of Box 12: it reuses that box's machinery but is reported later, in §11.2, because it is only interpretable against the known truth of the simulation. `replicate_simulation.R` is Box 17, the 200-cohort replication behind Table 5, kept in its own script because it reruns the whole analysis 200 times; `figures.R` is Box 18 and draws Figures 1 and 2. The Python appendix, `causal_survival_tutorial.py`, is numbered independently as Boxes B1--B7 and mirrors the main estimators. The R code uses `survival` [@therneau_survival], `survtmle` [@benkeser_survtmle], `SuperLearner` and `grf` in R [@rcoreteam]. The Python script uses `lifelines`, `statsmodels` and `scikit-learn`. It implements the weighted Kaplan-Meier estimator explicitly, because `lifelines` does not accept time-dependent weights, and TMLE from first principles. Python and R generate different random numbers from the same seed, so the Python cohort differs from the R cohort; its estimates are compared with its own true values.
+All code is in the repository <https://github.com/migariane/causal-inference-survival-tutorial-code>: `causal_survival_tutorial.R` runs top to bottom and reproduces every R output box and Table 4. It executes Boxes 1--17 in order --- the estimator boxes 1--15, the oracle TMLE of Box 16 (the companion to the Super Learner TMLE of Box 12, reported in §11.2 because it is only interpretable against the known truth), and the truth and Table 4 of Box 17 --- and ends with the bootstrap confidence interval of Box 20. `replicate_simulation.R` is Box 18, the 200-cohort replication behind Table 5, kept in its own script because it reruns the whole analysis 200 times; `figures.R` is Box 19 and draws Figures 1 and 2. The Python appendix, `causal_survival_tutorial.py`, is numbered independently as Boxes B1--B7 and mirrors the main estimators. The R code uses `survival` [@therneau_survival], `survtmle` [@benkeser_survtmle], `SuperLearner` and `grf` in R [@rcoreteam]. The Python script uses `lifelines`, `statsmodels` and `scikit-learn`. It implements the weighted Kaplan-Meier estimator explicitly, because `lifelines` does not accept time-dependent weights, and TMLE from first principles. Python and R generate different random numbers from the same seed, so the Python cohort differs from the R cohort; its estimates are compared with its own true values.
 
 `survtmle` is no longer distributed on CRAN and is installed from its development repository (version 1.1.3.9000, used here with `method = "hazard"`). Two practical notes. Its `timepoints()` helper, which is the documented way to turn one fit into a whole curve, fails on R 4.2 and later because it identifies a fitted nuisance model by comparing its class with a single string and the class of a fitted `glm` has length two; Box 11 therefore passes the stored models back to `survtmle` directly, which performs the same computation. And the package prints formula deprecation warnings that do not affect the fit. Other implementations are available: the `surv.TMLE` function of Talbot and colleagues, which estimates counterfactual survival curves and a marginal structural model for the hazard with Super Learner [@talbot2025guidelines], and the `ltmle` package [@lendle2017ltmle] for time-varying treatments.
 
@@ -976,12 +976,12 @@ Several extensions are natural and are supported by existing software: multistat
 Complete reproducible R script
 ==============================
 
-Boxes 1--16 in the text form one program: run in order in a single R session they reproduce every R output box and Table 4. Box 17, the replication study, and Box 18, the figures, are separate scripts, because the first runs the whole analysis 200 times and the second needs its output. All three are in https://github.com/migariane/causal-inference-survival-tutorial-code. Box 18 draws the causal diagram of Figure 1 and both panels of Figure 2.
+Boxes 1--17 and Box 20 in the text form one program: run in order in a single R session they reproduce every R output box, Table 4 and the bootstrap interval. Box 18, the replication study, and Box 19, the figures, are separate scripts, because the first runs the whole analysis 200 times and the second needs its output. All three are in https://github.com/migariane/causal-inference-survival-tutorial-code. Box 19 draws the causal diagram of Figure 1 and both panels of Figure 2.
 
-**Box 18. Figures 1 and 2**
+**Box 19. Figures 1 and 2**
 
 ```{r}
-#| label: box-18
+#| label: box-19
 #| eval: false
 suppressMessages({library(ggplot2); library(gridExtra)})
 dir.create("figures", showWarnings = FALSE)
@@ -1059,7 +1059,7 @@ ggsave("figures/fig2_estimates.png", arrangeGrob(fig2a, fig2b, nrow = 1,
 list.files("figures")
 ```
 
-**Output 18. Files written by Box 18**
+**Output 19. Files written by Box 19**
 
 ```text
 [1] "fig1_dag.png"       "fig2_estimates.png"
@@ -1067,16 +1067,16 @@ list.files("figures")
 
 The script writes both figures to a `figures/` folder.
 
-A point estimate is only half of an inference. `survtmle` returns an influence-curve standard error for survival at a fixed time (Output 10), but not for the restricted mean, which is a weighted sum of survival probabilities across the ten intervals. Box 19 supplies the missing interval by the bootstrap: it resamples patients with replacement and refits the entire Super Learner TMLE on each resample, so the confidence interval reflects the uncertainty of the whole procedure, the choice of learner included. Two hundred resamples run in parallel, as in the replication study of Box 17.
+A point estimate is only half of an inference. `survtmle` returns an influence-curve standard error for survival at a fixed time (Output 10), but not for the restricted mean, which is a weighted sum of survival probabilities across the ten intervals. Box 20 supplies the missing interval by the bootstrap: it resamples patients with replacement and refits the entire Super Learner TMLE on each resample, so the confidence interval reflects the uncertainty of the whole procedure, the choice of learner included. Two hundred resamples run in parallel, as in the replication study of Box 18.
 
-**Box 19. Bootstrap 95\% CI for RMST difference**
+**Box 20. Bootstrap 95\% CI for RMST difference**
 
 ```{r}
-#| label: box-19
+#| label: box-20
 #| eval: false
 # survtmle has no analytic standard error for the RMST contrast (only for
 # S(t0)), so the bootstrap refits the whole estimator -- including the
-# Super Learner step -- in each of B = 200 resamples, in parallel as in Box 17.
+# Super Learner step -- in each of B = 200 resamples, in parallel as in Box 18.
 boot_rmst <- function(b) {
   tryCatch({
     idx_b <- sample(seq_len(n), n, replace = TRUE)
@@ -1105,7 +1105,7 @@ c(lo = round(quantile(dRMST_boot, 0.025), 3),
   diff = round(quantile(dRMST_boot, 0.5), 3))
 ```
 
-**Output 19. Bootstrap 95\% CI for the RMST difference**
+**Output 20. Bootstrap 95\% CI for the RMST difference**
 
 ```text
  2.5%  97.5%  diff

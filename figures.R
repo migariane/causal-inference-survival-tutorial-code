@@ -1,7 +1,7 @@
 ## =============================================================================
-##  Box 18: Figures 1 and 2
+##  Box 19: Figures 1 and 2
 ##  Figure 1 is the causal diagram of the simulation.  Figure 2 summarises the
-##  replication study of Box 17, so run replicate_simulation.R first: it writes
+##  replication study of Box 18, so run replicate_simulation.R first: it writes
 ##  sim_results.rds.
 ##
 ##  This script uses ggplot2 (the standard R plotting grammar: you build a
