@@ -625,7 +625,7 @@ round(c(rr_surv = rr_surv, e_surv = evalue(rr_surv),
 ## treatment's benefit was generated to shrink with stage), how much of the
 ## bias seen in Box 9-11 goes away? This is an "oracle" in the sense that a
 ## real analyst wouldn't know the true functional form in advance -- it is
-## an upper bound on what a correctly specified PARAMETRIC model can
+## a benchmark for what a correctly specified PARAMETRIC model can
 ## achieve, for comparison with the data-ADAPTIVE Super Learner of Box 12.
 ## If Box 12 (Super Learner) and this oracle land close together, that is
 ## direct evidence the Super Learner successfully discovered the right
